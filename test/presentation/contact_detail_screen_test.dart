@@ -80,6 +80,31 @@ void main() {
       expect(find.text('+39 02 1234567'), findsOneWidget);
     });
 
+    testWidgets('Header stays in place when switching tabs', (WidgetTester tester) async {
+      // Tall enough for every tab to be shorter than the screen.
+      tester.view.physicalSize = const Size(390, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      when(mockCRMRepository.getContactById('c-1')).thenAnswer(
+        (_) async => Contact(id: 'c-1', firstName: 'Marco', lastName: 'Rossi'),
+      );
+      when(mockCRMRepository.getNotesByContact('c-1')).thenAnswer((_) async => []);
+      when(mockCRMRepository.getManualWorkflows(objectType: 'person')).thenAnswer((_) async => []);
+
+      await tester.pumpWidget(createWidgetUnderTest('c-1'));
+      await tester.pumpAndSettle();
+      final header = find.text('Marco Rossi');
+      final top = tester.getTopLeft(header).dy;
+      expect(top, lessThan(150));
+
+      for (final tab in ['Notes', 'Tasks', 'Deals', 'Details']) {
+        await tester.tap(find.textContaining(tab).first);
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(header).dy, top, reason: 'on the $tab tab');
+      }
+    });
+
     testWidgets('Renders error state when contact fetch fails', (WidgetTester tester) async {
       when(mockCRMRepository.getContactById('c-1')).thenThrow(Exception('Contact not found'));
 
