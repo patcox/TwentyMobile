@@ -341,5 +341,20 @@
   "kpiTomorrow": "कल",
   "scanCameraUnavailable": "कैमरा उपलब्ध नहीं है। सेटिंग्स में अनुमति दें या गैलरी से फ़ोटो चुनें।",
   "scanOpenSettings": "सेटिंग्स खोलें",
-  "scanPartialSave": "संपर्क जोड़ा गया, लेकिन कंपनी या पद सहेजा नहीं जा सका"
+  "scanPartialSave": "संपर्क जोड़ा गया, लेकिन कंपनी या पद सहेजा नहीं जा सका",
+  "lists": "सूचियाँ",
+  "searchNamed": "{name} खोजें...",
+  "addNamed": "{name} जोड़ें",
+  "newNamed": "नया {name}",
+  "editNamed": "{name} संपादित करें",
+  "deleteNamed": "{name} हटाएं",
+  "selectNamed": "{name} चुनें",
+  "saveNamed": "{name} सहेजें",
+  "namedCreated": "{name} बनाया गया",
+  "namedUpdated": "{name} अपडेट किया गया",
+  "namedDeleted": "{name} हटाया गया",
+  "noNamedFound": "कोई {name} नहीं मिला",
+  "nameLabel": "नाम",
+  "mailingAddress": "पता",
+  "peopleCount": "{count, plural, other{{count} लोग}}"
 }

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/di/providers.dart';
 import '../../domain/repositories/crm_repository.dart';
 import 'scan_provider.dart';
+import 'package:pocketcrm/core/localization/object_names.dart';
 import 'package:pocketcrm/core/utils/demo_utils.dart';
 import 'package:pocketcrm/core/localization/l10n_extension.dart';
 
@@ -51,6 +52,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     }
 
     final l10n = context.l10n;
+    final companyText = CompanyText.read(context, ref);
 
     // Mostra loading se ancora in elaborazione
     if (scanState.status == ScanStatus.processing) {
@@ -129,11 +131,11 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                   const SizedBox(height: 12),
                   _buildField(l10n.phone, _phone, Icons.phone),
                   const SizedBox(height: 24),
-                  Text(l10n.company.toUpperCase(),
+                  Text(companyText.singular.toUpperCase(),
                     style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600,
                         letterSpacing: 1.2, color: Colors.grey)),
                   const SizedBox(height: 8),
-                  _buildField(l10n.company, _company, Icons.business),
+                  _buildField(companyText.singular, _company, Icons.business),
                   const SizedBox(height: 12),
                   _buildField(l10n.jobTitle, _jobTitle, Icons.work_outline),
                 ],

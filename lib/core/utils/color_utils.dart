@@ -132,6 +132,21 @@ class ColorUtils {
     if (iconStr.contains('check') || iconStr.contains('task')) {
       return outlined ? Icons.task_alt_outlined : Icons.task_alt;
     }
+    if (iconStr.contains('cake')) {
+      return outlined ? Icons.cake_outlined : Icons.cake;
+    }
+    if (iconStr.contains('candle')) {
+      return outlined ? Icons.local_florist_outlined : Icons.local_florist;
+    }
+    if (iconStr.contains('gift')) {
+      return outlined ? Icons.card_giftcard_outlined : Icons.card_giftcard;
+    }
+    if (iconStr.contains('kanban')) {
+      return outlined ? Icons.view_kanban_outlined : Icons.view_kanban;
+    }
+    if (iconStr == 'icontable') {
+      return outlined ? Icons.table_rows_outlined : Icons.table_rows;
+    }
     if (iconStr.contains('list')) {
       return Icons.format_list_bulleted;
     }

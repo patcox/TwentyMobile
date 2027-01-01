@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pocketcrm/core/di/auth_state.dart';
+import 'package:pocketcrm/core/di/contacts_sync_provider.dart';
 import 'package:pocketcrm/core/di/providers.dart';
 import 'package:pocketcrm/presentation/home/today_provider.dart';
 
@@ -9,21 +10,41 @@ import 'package:pocketcrm/presentation/home/today_provider.dart';
 class AppLifecycleHandler with WidgetsBindingObserver {
   final WidgetRef _ref;
   bool _isRefreshing = false;
+  ProviderSubscription<AsyncValue<bool>>? _authSubscription;
 
   AppLifecycleHandler(this._ref);
 
   void register() {
     WidgetsBinding.instance.addObserver(this);
+    _authSubscription = _ref.listenManual(authStateProvider, (before, now) {
+      if (before?.valueOrNull == now.valueOrNull) return;
+      if (now.valueOrNull == true) {
+        _syncIosContacts();
+      } else if (now.valueOrNull == false) {
+        _ref.read(contactsSyncProvider.notifier).stop();
+      }
+    }, fireImmediately: true);
   }
 
   void unregister() {
     WidgetsBinding.instance.removeObserver(this);
+    _authSubscription?.close();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _onAppResumed();
+      _onAppResumed().whenComplete(_syncIosContacts);
+    }
+  }
+
+  Future<void> _syncIosContacts() async {
+    try {
+      if (await _ref.read(authStateProvider.future)) {
+        await _ref.read(contactsSyncProvider.notifier).loadAndSync();
+      }
+    } catch (e) {
+      debugPrint('[AppLifecycleHandler] iOS contacts sync skipped: $e');
     }
   }
 

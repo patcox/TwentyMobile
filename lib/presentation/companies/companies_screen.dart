@@ -2,6 +2,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:pocketcrm/core/di/saved_view_providers.dart';
+import 'package:pocketcrm/presentation/lists/option_filter_bar.dart';
+import 'package:pocketcrm/core/localization/object_names.dart';
 import 'package:pocketcrm/core/di/providers.dart';
 import 'package:pocketcrm/core/localization/l10n_extension.dart';
 import 'package:pocketcrm/core/utils/demo_utils.dart';
@@ -26,6 +29,7 @@ class _CompaniesScreenState extends ConsumerState<CompaniesScreen> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   Timer? _debounce;
+  String _search = '';
 
   @override
   void initState() {
@@ -52,23 +56,28 @@ class _CompaniesScreenState extends ConsumerState<CompaniesScreen> {
   void _onSearchChanged(String query) {
     if (_debounce?.isActive ?? false) _debounce!.cancel();
     _debounce = Timer(const Duration(milliseconds: 400), () {
-      ref.read(companiesProvider.notifier).search(query);
+      setState(() => _search = query.trim());
+      ref.read(companiesProvider.notifier).search(_search);
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final companyText = CompanyText.watch(context, ref);
     final theme = Theme.of(context);
     final companiesAsync = ref.watch(companiesProvider);
-    final count = companiesAsync.valueOrNull?.length;
+    final count = ref
+        .watch(recordCountProvider((object: 'company', search: _search)))
+        .valueOrNull;
+    final hasLists = ref.watch(hasObjectListsProvider('company'));
 
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 16,
         title: Row(
           children: [
-            Text(l10n.companies),
+            Text(companyText.plural),
             if (count != null && count > 0) ...[
               const SizedBox(width: 8),
               TwentyPillBadge(
@@ -79,21 +88,26 @@ class _CompaniesScreenState extends ConsumerState<CompaniesScreen> {
           ],
         ),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(52),
+          preferredSize: Size.fromHeight(hasLists ? 100 : 52),
           child: ConstrainedContent(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-              child: TwentySearchField(
-                controller: _searchController,
-                hintText: l10n.searchCompanies,
-                onChanged: _onSearchChanged,
-              ),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  child: TwentySearchField(
+                    controller: _searchController,
+                    hintText: companyText.search,
+                    onChanged: _onSearchChanged,
+                  ),
+                ),
+                if (hasLists) const ObjectListsBar(objectName: 'company'),
+              ],
             ),
           ),
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        tooltip: l10n.addCompany,
+        tooltip: companyText.add,
         onPressed: () async {
           if (!await DemoUtils.checkDemoAction(context, ref)) return;
           if (context.mounted) {
@@ -118,8 +132,8 @@ class _CompaniesScreenState extends ConsumerState<CompaniesScreen> {
                     height: MediaQuery.of(context).size.height * 0.65,
                     child: EmptyStateWidget(
                       icon: Icons.business_outlined,
-                      title: l10n.noCompaniesFound,
-                      message: l10n.noCompaniesInDatabase,
+                      title: companyText.noneFound,
+                      message: companyText.noneInDatabase,
                     ),
                   ),
                 ),
@@ -127,7 +141,11 @@ class _CompaniesScreenState extends ConsumerState<CompaniesScreen> {
             }
             final notifier = ref.read(companiesProvider.notifier);
             return RefreshIndicator(
-              onRefresh: () async => ref.refresh(companiesProvider.future),
+              onRefresh: () async {
+                ref.invalidate(recordCountProvider);
+                ref.invalidate(savedListsProvider);
+                return ref.refresh(companiesProvider.future);
+              },
               child: ListView.separated(
                 controller: _scrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -149,7 +167,7 @@ class _CompaniesScreenState extends ConsumerState<CompaniesScreen> {
                   final company = companies[index];
                   return SwipeActionWrapper(
                     itemKey: ValueKey('company_${company.id}'),
-                    confirmTitle: l10n.deleteCompany,
+                    confirmTitle: companyText.delete,
                     confirmMessage:
                         l10n.deleteCompanyConfirmMessage(company.name),
                     onDelete: () async {
@@ -262,6 +280,8 @@ class _CompaniesScreenState extends ConsumerState<CompaniesScreen> {
                                       entityId: company.id,
                                       type: LinkedContactType.company,
                                       isCompact: true,
+                                      preloaded: company.members,
+                                      total: company.memberCount,
                                     ),
                                   ],
                                 ),
@@ -319,6 +339,7 @@ class AddCompanySheetState extends ConsumerState<AddCompanySheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final companyText = CompanyText.watch(context, ref);
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -334,13 +355,13 @@ class AddCompanySheetState extends ConsumerState<AddCompanySheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                l10n.newCompany,
+                companyText.create,
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 20),
               TextFormField(
                 controller: _nameController,
-                decoration: InputDecoration(labelText: l10n.companyName),
+                decoration: InputDecoration(labelText: companyText.nameLabel),
                 validator: (v) =>
                     v?.trim().isEmpty == true ? l10n.requiredField : null,
                 enabled: !_isLoading,
@@ -383,7 +404,7 @@ class AddCompanySheetState extends ConsumerState<AddCompanySheet> {
                               navigator.pop();
                               SnackbarHelper.showSuccess(
                                 context,
-                                l10n.companyCreated,
+                                companyText.created,
                               );
                             }
                           } catch (e) {
@@ -407,7 +428,7 @@ class AddCompanySheetState extends ConsumerState<AddCompanySheet> {
                         width: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Text(l10n.saveCompany),
+                    : Text(companyText.save),
               ),
               const SizedBox(height: 28),
             ],
@@ -453,6 +474,7 @@ class EditCompanySheetState extends ConsumerState<EditCompanySheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final companyText = CompanyText.watch(context, ref);
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -468,13 +490,13 @@ class EditCompanySheetState extends ConsumerState<EditCompanySheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                l10n.editCompany,
+                companyText.edit,
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
               const SizedBox(height: 20),
               TextFormField(
                 controller: _nameController,
-                decoration: InputDecoration(labelText: l10n.companyName),
+                decoration: InputDecoration(labelText: companyText.nameLabel),
                 validator: (v) =>
                     v?.trim().isEmpty == true ? l10n.requiredField : null,
                 enabled: !_isLoading,
@@ -515,7 +537,7 @@ class EditCompanySheetState extends ConsumerState<EditCompanySheet> {
                               navigator.pop();
                               SnackbarHelper.showSuccess(
                                 context,
-                                l10n.companyUpdated,
+                                companyText.updated,
                               );
                             }
                           } catch (e) {

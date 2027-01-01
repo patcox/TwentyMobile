@@ -2,9 +2,16 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pocketcrm/core/di/saved_view_providers.dart';
+import 'package:pocketcrm/core/localization/object_names.dart';
 import 'package:pocketcrm/core/utils/color_utils.dart';
 import 'package:pocketcrm/domain/models/metadata/object_metadata.dart';
 import 'package:pocketcrm/l10n/app_localizations.dart';
+
+/// Shortcut ids of saved lists: this prefix, then the view's id.
+const String savedListNavPrefix = 'list:';
+
+String savedListNavId(String viewId) => '$savedListNavPrefix$viewId';
 
 /// Represents a navigation shortcut that can be pinned in the bottom bar
 /// or accessed from the "More" workspace hub.
@@ -111,14 +118,27 @@ final navigationPrefsProvider =
 NavTabItem resolveNavTabItem(
   String id,
   AppLocalizations l10n,
-  List<ObjectMetadata> metadata,
-) {
+  List<ObjectMetadata> metadata, [
+  List<SavedList> lists = const [],
+]) {
+  if (id.startsWith(savedListNavPrefix)) {
+    final viewId = id.substring(savedListNavPrefix.length);
+    final list = lists.where((l) => l.id == viewId).firstOrNull;
+    return NavTabItem(
+      id: id,
+      route: '/lists/$viewId',
+      label: list?.name ?? l10n.lists,
+      icon: ColorUtils.iconFromTwentyName(list?.view.icon, outlined: true),
+      selectedIcon: ColorUtils.iconFromTwentyName(list?.view.icon),
+    );
+  }
+
   switch (id) {
     case 'contacts':
       return NavTabItem(
         id: 'contacts',
         route: '/contacts',
-        label: l10n.navContacts,
+        label: renamedObject(metadata, 'person')?.plural ?? l10n.navContacts,
         icon: Icons.people_outline,
         selectedIcon: Icons.people,
       );
@@ -126,7 +146,8 @@ NavTabItem resolveNavTabItem(
       return NavTabItem(
         id: 'companies',
         route: '/companies',
-        label: l10n.navCompanies,
+        label:
+            renamedObject(metadata, 'company')?.plural ?? l10n.navCompanies,
         icon: Icons.business_outlined,
         selectedIcon: Icons.business,
       );
@@ -134,7 +155,9 @@ NavTabItem resolveNavTabItem(
       return NavTabItem(
         id: 'opportunities',
         route: '/opportunities',
-        label: l10n.navOpportunities,
+        label:
+            renamedObject(metadata, 'opportunity')?.plural ??
+            l10n.navOpportunities,
         icon: Icons.monetization_on_outlined,
         selectedIcon: Icons.monetization_on,
       );
@@ -142,7 +165,7 @@ NavTabItem resolveNavTabItem(
       return NavTabItem(
         id: 'tasks',
         route: '/tasks',
-        label: l10n.navTasks,
+        label: renamedObject(metadata, 'task')?.plural ?? l10n.navTasks,
         icon: Icons.task_alt_outlined,
         selectedIcon: Icons.task_alt,
       );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:pocketcrm/core/di/saved_view_providers.dart';
 import 'package:pocketcrm/core/di/metadata_provider.dart';
 import 'package:pocketcrm/core/di/navigation_prefs_provider.dart';
 import 'package:pocketcrm/core/localization/l10n_extension.dart';
@@ -24,8 +25,9 @@ class MainShell extends ConsumerWidget {
     final pinnedIds = ref.watch(navigationPrefsProvider);
     final metadata = ref.watch(workspaceMetadataProvider).valueOrNull ?? const [];
 
+    final lists = ref.watch(savedListsProvider).valueOrNull ?? const [];
     final pinnedTabs = pinnedIds
-        .map((id) => resolveNavTabItem(id, l10n, metadata))
+        .map((id) => resolveNavTabItem(id, l10n, metadata, lists))
         .toList();
 
     final allTabs = <NavTabItem>[

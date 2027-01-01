@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pocketcrm/core/localization/object_names.dart';
 import 'package:pocketcrm/core/di/providers.dart';
 import 'package:pocketcrm/domain/models/contact.dart';
 import 'package:pocketcrm/domain/models/company.dart';
@@ -55,6 +56,7 @@ class _EditContactSheetState extends ConsumerState<EditContactSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final companyText = CompanyText.watch(context, ref);
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -144,7 +146,7 @@ class _EditContactSheetState extends ConsumerState<EditContactSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    l10n.company,
+                    companyText.singular,
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 12,

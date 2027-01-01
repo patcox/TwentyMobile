@@ -21,6 +21,7 @@ import 'package:pocketcrm/presentation/contact_detail/voice_note_sheet.dart';
 import 'package:pocketcrm/presentation/contacts/edit_contact_sheet.dart';
 import 'package:pocketcrm/presentation/opportunities/opportunities_screen.dart';
 import 'package:pocketcrm/presentation/opportunities/opportunity_stage_picker.dart';
+import 'package:pocketcrm/presentation/shared/field_value_format.dart';
 import 'package:pocketcrm/presentation/shared/dialog_helper.dart';
 import 'package:pocketcrm/presentation/shared/edit_fields_sheet.dart';
 import 'package:pocketcrm/presentation/shared/empty_state_widget.dart';
@@ -645,6 +646,11 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
                       ),
                       ...personFields.map((field) {
                         final value = contact.customFields[field.name];
+                        final text = formatFieldValue(
+                          field,
+                          value,
+                          locale: Localizations.localeOf(context).toString(),
+                        );
                         final isSelect =
                             field.type.toUpperCase() == 'SELECT' ||
                                 field.type.toUpperCase() == 'MULTI_SELECT';
@@ -654,16 +660,14 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
                             color: theme.colorScheme.onSurfaceVariant,
                             size: 19,
                           ),
-                          title: isSelect && value != null && '$value'.isNotEmpty
+                          title: isSelect && text != null
                               ? Align(
                                   alignment: Alignment.centerLeft,
                                   child: TwentyPillBadge(
-                                    label: value is List
-                                        ? value.join(', ')
-                                        : value.toString(),
+                                    label: text,
                                   ),
                                 )
-                              : Text(value?.toString() ?? '—'),
+                              : Text(text ?? '—'),
                           subtitle: Text(field.label ?? field.name),
                           onTap: () {
                             showDialog(

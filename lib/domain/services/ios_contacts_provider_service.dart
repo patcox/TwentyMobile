@@ -1,29 +1,88 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:pocketcrm/domain/models/contact.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const iosContactsProviderEnabledPrefKey = 'ios_contacts_provider_enabled';
 
-Map<String, String> contactToIosSnapshot(Contact contact) {
-  final map = <String, String>{
-    'id': contact.id,
-    'givenName': contact.firstName,
-    'familyName': contact.lastName,
+/// Id of the Twenty list whose people show in iOS Contacts.
+const iosContactsListPrefKey = 'ios_contacts_provider_list';
+
+/// The person fields a snapshot needs, as a GraphQL selection. Birthday fields
+/// are custom in Twenty, so only the ones in [fieldNames] are asked for.
+String iosContactSelection(Iterable<String> fieldNames) {
+  final known = fieldNames.toSet();
+  return [
+    'id',
+    'name { firstName lastName }',
+    'emails { primaryEmail additionalEmails }',
+    'phones { primaryPhoneNumber primaryPhoneCallingCode additionalPhones }',
+    'company { id name }',
+    ..._birthdayParts.where(known.contains),
+    ..._birthdayDates.where(known.contains),
+  ].join('\n              ');
+}
+
+/// Separate numbers can hold a birthday with no year; a date can't.
+const _birthdayParts = ['birthMonth', 'birthDay', 'birthYear'];
+const _birthdayDates = ['birthday', 'birthDate', 'dateOfBirth'];
+
+/// Converts a person as Twenty returns it into what the iOS side stores.
+Map<String, Object> personToIosSnapshot(Map<String, dynamic> person) {
+  String text(Object? value) => value is String ? value.trim() : '';
+  List<String> unique(Iterable<String> values) =>
+      {...values.where((v) => v.isNotEmpty)}.toList();
+  String phone(Object? callingCode, Object? number) {
+    final digits = text(number);
+    if (digits.isEmpty || digits.startsWith('+')) return digits;
+    return '${text(callingCode)}$digits';
+  }
+
+  final name = person['name'] as Map? ?? const {};
+  final emails = person['emails'] as Map? ?? const {};
+  final phones = person['phones'] as Map? ?? const {};
+  final extraEmails = emails['additionalEmails'];
+  final extraPhones = phones['additionalPhones'];
+
+  final allEmails = unique([
+    text(emails['primaryEmail']),
+    if (extraEmails is List) ...extraEmails.map(text),
+  ]);
+  final allPhones = unique([
+    phone(phones['primaryPhoneCallingCode'], phones['primaryPhoneNumber']),
+    if (extraPhones is List)
+      for (final extra in extraPhones.whereType<Map>())
+        phone(extra['callingCode'], extra['number']),
+  ]);
+  final organization = text((person['company'] as Map?)?['name']);
+  final birthday = _birthday(person);
+
+  return {
+    'id': person['id'] as String,
+    'givenName': text(name['firstName']),
+    'familyName': text(name['lastName']),
+    if (allEmails.isNotEmpty) 'emails': allEmails,
+    if (allPhones.isNotEmpty) 'phones': allPhones,
+    if (organization.isNotEmpty) 'organization': organization,
+    'birthday': ?birthday,
   };
-  final email = contact.email?.trim();
-  if (email != null && email.isNotEmpty) {
-    map['email'] = email;
+}
+
+Map<String, int>? _birthday(Map<String, dynamic> person) {
+  final parts = [for (final key in _birthdayParts) person[key]];
+  if (parts[0] is num && parts[1] is num) {
+    return {
+      'month': (parts[0] as num).toInt(),
+      'day': (parts[1] as num).toInt(),
+      if (parts[2] is num) 'year': (parts[2] as num).toInt(),
+    };
   }
-  final phone = contact.phone?.trim();
-  if (phone != null && phone.isNotEmpty) {
-    map['phone'] = phone;
+  for (final key in _birthdayDates) {
+    final date = DateTime.tryParse('${person[key]}'.split('T').first);
+    if (date != null) {
+      return {'month': date.month, 'day': date.day, 'year': date.year};
+    }
   }
-  final organization = contact.companyName?.trim();
-  if (organization != null && organization.isNotEmpty) {
-    map['organization'] = organization;
-  }
-  return map;
+  return null;
 }
 
 class IosContactsProviderService {
@@ -49,16 +108,6 @@ class IosContactsProviderService {
     }
   }
 
-  Future<bool> isEnabled() async {
-    if (!_isIos) return false;
-    try {
-      final enabled = await _channel.invokeMethod<bool>('isEnabled');
-      return enabled ?? false;
-    } catch (_) {
-      return false;
-    }
-  }
-
   Future<bool> setEnabled(bool enabled) async {
     if (!_isIos) return false;
     final result = await _channel.invokeMethod<bool>(
@@ -68,53 +117,10 @@ class IosContactsProviderService {
     return result ?? false;
   }
 
-  Future<void> writeSnapshot(List<Contact> contacts) async {
+  /// Replaces everyone in iOS Contacts' Twenty group with [people].
+  Future<void> writeSnapshot(List<Map<String, Object>> people) async {
     if (!_isIos) return;
-    await _channel.invokeMethod<void>('writeSnapshot', {
-      'contacts': contacts.map(contactToIosSnapshot).toList(),
-    });
-  }
-
-  Future<void> upsertContact(Contact contact) async {
-    if (!_isIos) return;
-    await _channel.invokeMethod<void>('upsertContact', {
-      'contact': contactToIosSnapshot(contact),
-    });
-  }
-
-  Future<void> deleteContact(String id) async {
-    if (!_isIos) return;
-    await _channel.invokeMethod<void>('deleteContact', {'id': id});
-  }
-
-  Future<bool> _prefEnabled() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(iosContactsProviderEnabledPrefKey) == true;
-  }
-
-  /// Full replace — only for the Settings enable path (complete directory).
-  Future<void> syncIfEnabled(List<Contact> contacts) async {
-    if (!_isIos) return;
-    try {
-      if (!await _prefEnabled()) return;
-      await writeSnapshot(contacts);
-    } catch (_) {}
-  }
-
-  Future<void> upsertIfEnabled(Contact contact) async {
-    if (!_isIos) return;
-    try {
-      if (!await _prefEnabled()) return;
-      await upsertContact(contact);
-    } catch (_) {}
-  }
-
-  Future<void> deleteIfEnabled(String id) async {
-    if (!_isIos) return;
-    try {
-      if (!await _prefEnabled()) return;
-      await deleteContact(id);
-    } catch (_) {}
+    await _channel.invokeMethod<void>('writeSnapshot', {'contacts': people});
   }
 
   Future<void> disableAndClear() async {
@@ -128,6 +134,7 @@ class IosContactsProviderService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(iosContactsProviderEnabledPrefKey, false);
+      await prefs.remove(iosContactsListPrefKey);
     } catch (_) {}
   }
 }

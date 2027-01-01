@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:pocketcrm/core/localization/object_names.dart';
 import 'package:pocketcrm/core/di/dynamic_preferences_provider.dart';
 import 'package:pocketcrm/core/di/metadata_provider.dart';
 import 'package:pocketcrm/core/di/opportunity_providers.dart';
@@ -17,6 +18,7 @@ import 'package:pocketcrm/presentation/companies/companies_screen.dart';
 import 'package:pocketcrm/presentation/contact_detail/voice_note_sheet.dart';
 import 'package:pocketcrm/presentation/opportunities/opportunities_screen.dart';
 import 'package:pocketcrm/presentation/opportunities/opportunity_stage_picker.dart';
+import 'package:pocketcrm/presentation/shared/field_value_format.dart';
 import 'package:pocketcrm/presentation/shared/dialog_helper.dart';
 import 'package:pocketcrm/presentation/shared/edit_fields_sheet.dart';
 import 'package:pocketcrm/presentation/shared/empty_state_widget.dart';
@@ -84,12 +86,13 @@ class _CompanyDetailScreenState extends ConsumerState<CompanyDetailScreen> {
 
   Future<void> _confirmDelete(Company company) async {
     final l10n = context.l10n;
+    final companyText = CompanyText.read(context, ref);
     if (!await DemoUtils.checkDemoAction(context, ref)) return;
     if (!mounted) return;
 
     final confirm = await DialogHelper.showDeleteConfirmDialog(
       context: context,
-      title: l10n.deleteCompany,
+      title: companyText.delete,
       message: l10n.deleteCompanyConfirmMessage(company.name),
     );
 
@@ -98,7 +101,7 @@ class _CompanyDetailScreenState extends ConsumerState<CompanyDetailScreen> {
         await ref.read(companiesProvider.notifier).deleteCompany(widget.id);
         if (mounted) {
           Navigator.of(context).pop();
-          SnackbarHelper.showSuccess(context, l10n.companyDeleted);
+          SnackbarHelper.showSuccess(context, companyText.deleted);
         }
       } catch (e) {
         if (mounted) {
@@ -111,11 +114,12 @@ class _CompanyDetailScreenState extends ConsumerState<CompanyDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final companyText = CompanyText.watch(context, ref);
     final detailAsync = ref.watch(companyDetailProvider(widget.id));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.companyDetails),
+        title: Text(companyText.details),
         actions: [
           if (detailAsync.hasValue)
             WorkflowActionButton(
@@ -125,7 +129,7 @@ class _CompanyDetailScreenState extends ConsumerState<CompanyDetailScreen> {
           if (detailAsync.hasValue)
             IconButton(
               icon: const Icon(Icons.edit_outlined),
-              tooltip: l10n.editCompany,
+              tooltip: companyText.edit,
               onPressed: () {
                 showModalBottomSheet(
                   context: context,
@@ -155,7 +159,7 @@ class _CompanyDetailScreenState extends ConsumerState<CompanyDetailScreen> {
                       ),
                       const SizedBox(width: 10),
                       Text(
-                        l10n.deleteCompany,
+                        companyText.delete,
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.error,
                         ),
@@ -438,7 +442,30 @@ class _CompanyDetailScreenState extends ConsumerState<CompanyDetailScreen> {
                         title: Text('${company.employeesCount}'),
                         subtitle: Text(l10n.employees),
                       ),
+                    if (company.address case final address?)
+                      ListTile(
+                        leading: const Icon(
+                          Icons.location_on_outlined,
+                          size: 20,
+                        ),
+                        title: Text(address),
+                        subtitle: Text(
+                          companyMetadata?.fields
+                                  .where((f) => f.name == 'address')
+                                  .firstOrNull
+                                  ?.label ??
+                              l10n.mailingAddress,
+                        ),
+                        onTap: () {
+                          Clipboard.setData(ClipboardData(text: address));
+                          SnackbarHelper.showInfo(
+                            context,
+                            l10n.copiedToClipboard,
+                          );
+                        },
+                      ),
                     if (company.industry == null &&
+                        company.address == null &&
                         company.employeesCount == null)
                       ListTile(
                         leading: const Icon(Icons.info_outline, size: 20),
@@ -468,6 +495,11 @@ class _CompanyDetailScreenState extends ConsumerState<CompanyDetailScreen> {
                       ),
                       ...companyFields.map((field) {
                         final value = company.customFields[field.name];
+                        final text = formatFieldValue(
+                          field,
+                          value,
+                          locale: Localizations.localeOf(context).toString(),
+                        );
                         final isSelect =
                             field.type.toUpperCase() == 'SELECT' ||
                                 field.type.toUpperCase() == 'MULTI_SELECT';
@@ -477,16 +509,14 @@ class _CompanyDetailScreenState extends ConsumerState<CompanyDetailScreen> {
                             color: theme.colorScheme.onSurfaceVariant,
                             size: 19,
                           ),
-                          title: isSelect && value != null && '$value'.isNotEmpty
+                          title: isSelect && text != null
                               ? Align(
                                   alignment: Alignment.centerLeft,
                                   child: TwentyPillBadge(
-                                    label: value is List
-                                        ? value.join(', ')
-                                        : value.toString(),
+                                    label: text,
                                   ),
                                 )
-                              : Text(value?.toString() ?? '—'),
+                              : Text(text ?? '—'),
                           subtitle: Text(field.label ?? field.name),
                           onTap: () {
                             showDialog(

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:pocketcrm/core/localization/object_names.dart';
 import 'package:pocketcrm/core/di/opportunity_providers.dart';
 import 'package:pocketcrm/core/localization/l10n_extension.dart';
 import 'package:pocketcrm/core/utils/demo_utils.dart';
@@ -741,6 +742,7 @@ class _OpportunityFormSheetState extends ConsumerState<OpportunityFormSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final companyText = CompanyText.watch(context, ref);
     final theme = Theme.of(context);
     final catalog = ref.watch(opportunityStageCatalogProvider);
     final selectedStage = _stage ?? catalog.defaultValue;
@@ -835,7 +837,7 @@ class _OpportunityFormSheetState extends ConsumerState<OpportunityFormSheet> {
 
               // Company Picker
               _PickerTile(
-                label: l10n.company,
+                label: companyText.singular,
                 value: _companyName,
                 icon: Icons.business_outlined,
                 onClear: _companyId == null

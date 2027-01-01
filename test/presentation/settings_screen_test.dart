@@ -98,7 +98,7 @@ void main() {
 
       expect(find.text('Application Theme'), findsOneWidget);
 
-      await tester.scrollUntilVisible(find.text('Logout'), 300);
+      await tester.scrollUntilVisible(find.text('Logout'), 50);
       expect(find.text('Logout'), findsOneWidget);
 
       await tester.scrollUntilVisible(find.text('Privacy Policy'), 300);
@@ -126,7 +126,7 @@ void main() {
       await tester.pumpWidget(createWidgetUnderTest());
       await tester.pumpAndSettle();
 
-      await tester.scrollUntilVisible(find.text('Logout'), 300);
+      await tester.scrollUntilVisible(find.text('Logout'), 50);
 
       final feedbackY = tester.getTopLeft(find.text('Feedback & Support')).dy;
       final logoutY = tester.getTopLeft(find.text('Logout')).dy;

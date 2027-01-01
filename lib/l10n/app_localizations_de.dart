@@ -1088,4 +1088,79 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get scanPartialSave =>
       'Kontakt hinzugefügt, aber Unternehmen oder Position konnten nicht gespeichert werden';
+
+  @override
+  String get lists => 'Listen';
+
+  @override
+  String searchNamed(String name) {
+    return '$name suchen...';
+  }
+
+  @override
+  String addNamed(String name) {
+    return '$name hinzufügen';
+  }
+
+  @override
+  String newNamed(String name) {
+    return 'Neu: $name';
+  }
+
+  @override
+  String editNamed(String name) {
+    return '$name bearbeiten';
+  }
+
+  @override
+  String deleteNamed(String name) {
+    return '$name löschen';
+  }
+
+  @override
+  String selectNamed(String name) {
+    return '$name auswählen';
+  }
+
+  @override
+  String saveNamed(String name) {
+    return '$name speichern';
+  }
+
+  @override
+  String namedCreated(String name) {
+    return '$name erstellt';
+  }
+
+  @override
+  String namedUpdated(String name) {
+    return '$name aktualisiert';
+  }
+
+  @override
+  String namedDeleted(String name) {
+    return '$name gelöscht';
+  }
+
+  @override
+  String noNamedFound(String name) {
+    return 'Keine $name gefunden';
+  }
+
+  @override
+  String get nameLabel => 'Name';
+
+  @override
+  String get mailingAddress => 'Adresse';
+
+  @override
+  String peopleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Personen',
+      one: '1 Person',
+    );
+    return '$_temp0';
+  }
 }

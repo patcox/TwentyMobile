@@ -14,11 +14,20 @@ class LinkedContactsWidget extends ConsumerWidget {
   final LinkedContactType type;
   final bool isCompact;
 
+  /// People that came with the record itself. In a list this avoids one
+  /// request per row, which runs into Twenty's rate limit while scrolling.
+  final List<Contact>? preloaded;
+
+  /// How many people are linked in all, when [preloaded] holds only the first.
+  final int? total;
+
   const LinkedContactsWidget({
     super.key,
     required this.entityId,
     required this.type,
     this.isCompact = false,
+    this.preloaded,
+    this.total,
   });
 
   @override
@@ -26,6 +35,9 @@ class LinkedContactsWidget extends ConsumerWidget {
     final AsyncValue<List<Contact>> contactsAsync;
 
     switch (type) {
+      case _ when preloaded != null:
+        contactsAsync = AsyncValue.data(preloaded!);
+        break;
       case LinkedContactType.company:
         contactsAsync = ref.watch(companyContactsProvider(entityId));
         break;
@@ -88,12 +100,12 @@ class LinkedContactsWidget extends ConsumerWidget {
                     ),
                   );
                 }),
-                if (contacts.length > 3)
+                if ((total ?? contacts.length) > 3)
                   Chip(
                     padding: EdgeInsets.zero,
                     visualDensity: VisualDensity.compact,
                     label: Text(
-                      '+${contacts.length - 3} others',
+                      '+${(total ?? contacts.length) - 3} others',
                       style: TextStyle(
                         fontSize: 12,
                         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),

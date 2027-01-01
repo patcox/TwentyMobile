@@ -15,29 +15,31 @@ class TwentyContactRepository {
   getContacts({String? search, int pageSize = 20, String? after}) async {
     final String query = getContactsQuery(_base.customFields['person']?.join('\n              ') ?? '');
 
-    Map<String, dynamic>? filter;
-    if (search != null && search.isNotEmpty) {
-      filter = {
-        'or': [
-          {
-            'name': {
-              'firstName': {'ilike': '%$search%'},
+    final words = (search ?? '').split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+    final conditions = [
+      // Every word has to match, so "pat cox" finds Pat Cox.
+      for (final word in words)
+        {
+          'or': [
+            {
+              'name': {
+                'firstName': {'ilike': '%$word%'},
+              },
             },
-          },
-          {
-            'name': {
-              'lastName': {'ilike': '%$search%'},
+            {
+              'name': {
+                'lastName': {'ilike': '%$word%'},
+              },
             },
-          },
-        ],
-      };
-    }
+          ],
+        },
+    ];
 
     final QueryOptions options = QueryOptions(
       document: parseString(query),
       variables: {
         'first': pageSize,
-        'filter': ?filter,
+        if (conditions.isNotEmpty) 'filter': {'and': conditions},
         'after': ?after,
       },
       fetchPolicy: FetchPolicy.networkOnly,

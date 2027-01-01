@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pocketcrm/core/di/saved_view_providers.dart';
 import 'package:pocketcrm/core/di/dynamic_object_provider.dart';
 import 'package:pocketcrm/core/di/metadata_provider.dart';
 import 'package:pocketcrm/core/di/navigation_prefs_provider.dart';
@@ -31,8 +32,10 @@ class CustomizeNavSheet extends ConsumerWidget {
     final customObjects =
         ref.watch(availableCustomObjectsProvider).valueOrNull ?? const [];
 
+    final lists = ref.watch(savedListsProvider).valueOrNull ?? const [];
+
     final pinnedItems = pinnedIds
-        .map((id) => resolveNavTabItem(id, l10n, allMeta))
+        .map((id) => resolveNavTabItem(id, l10n, allMeta, lists))
         .toList();
 
     // Candidate items not currently pinned: standard objects + custom objects
@@ -43,10 +46,14 @@ class CustomizeNavSheet extends ConsumerWidget {
           .where((o) => o.nameSingular != 'opportunity')
           .map((o) => 'custom:${o.nameSingular}')
           .where((id) => !pinnedIds.contains(id)),
+      ...lists
+          .where((l) => !l.view.isIndex)
+          .map((l) => savedListNavId(l.id))
+          .where((id) => !pinnedIds.contains(id)),
     ];
 
     final availableItems = candidateIds
-        .map((id) => resolveNavTabItem(id, l10n, allMeta))
+        .map((id) => resolveNavTabItem(id, l10n, allMeta, lists))
         .toList();
 
     return DraggableScrollableSheet(

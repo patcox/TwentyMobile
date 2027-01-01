@@ -4,6 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_contacts/flutter_contacts.dart' as fc;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:pocketcrm/core/di/metadata_provider.dart';
+import 'package:pocketcrm/core/di/saved_view_providers.dart';
+import 'package:pocketcrm/core/localization/object_names.dart';
+import 'package:pocketcrm/presentation/lists/option_filter_bar.dart';
 import 'package:pocketcrm/core/di/providers.dart';
 import 'package:pocketcrm/core/localization/l10n_extension.dart';
 import 'package:pocketcrm/core/utils/demo_utils.dart';
@@ -28,6 +32,7 @@ class ContactsScreen extends ConsumerStatefulWidget {
 
 class _ContactsScreenState extends ConsumerState<ContactsScreen> {
   Timer? _debounce;
+  String _search = '';
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
@@ -56,7 +61,8 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
   void _onSearchChanged(String query) {
     if (_debounce?.isActive ?? false) _debounce!.cancel();
     _debounce = Timer(const Duration(milliseconds: 400), () {
-      ref.read(contactsProvider.notifier).search(query);
+      setState(() => _search = query.trim());
+      ref.read(contactsProvider.notifier).search(_search);
     });
   }
 
@@ -65,14 +71,23 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final contactsAsync = ref.watch(contactsProvider);
-    final count = contactsAsync.valueOrNull?.length;
+    final count = ref
+        .watch(recordCountProvider((object: 'person', search: _search)))
+        .valueOrNull;
+    final title =
+        renamedObject(
+          ref.watch(workspaceMetadataProvider).valueOrNull ?? const [],
+          'person',
+        )?.plural ??
+        l10n.contacts;
+    final hasLists = ref.watch(hasObjectListsProvider('person'));
 
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 16,
         title: Row(
           children: [
-            Text(l10n.contacts),
+            Text(title),
             if (count != null && count > 0) ...[
               const SizedBox(width: 8),
               TwentyPillBadge(
@@ -94,15 +109,20 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
             ),
         ],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(52),
+          preferredSize: Size.fromHeight(hasLists ? 100 : 52),
           child: ConstrainedContent(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-              child: TwentySearchField(
-                controller: _searchController,
-                hintText: l10n.searchContacts,
-                onChanged: _onSearchChanged,
-              ),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  child: TwentySearchField(
+                    controller: _searchController,
+                    hintText: l10n.searchContacts,
+                    onChanged: _onSearchChanged,
+                  ),
+                ),
+                if (hasLists) const ObjectListsBar(objectName: 'person'),
+              ],
             ),
           ),
         ),
@@ -129,6 +149,8 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
             final notifier = ref.read(contactsProvider.notifier);
             return RefreshIndicator(
               onRefresh: () async {
+                ref.invalidate(recordCountProvider);
+                ref.invalidate(savedListsProvider);
                 ref.invalidate(contactsProvider);
                 await ref.read(contactsProvider.future);
               },

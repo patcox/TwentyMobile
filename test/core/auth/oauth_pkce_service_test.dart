@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mockito/mockito.dart';
+import 'package:pocketcrm/core/config/app_config.dart';
 import 'package:pocketcrm/core/auth/auth_service.dart';
 import 'package:pocketcrm/core/auth/oauth_client_store.dart';
 import 'package:pocketcrm/core/auth/oauth_pkce_service.dart';
@@ -538,7 +539,7 @@ void main() {
         isTrue,
       );
       expect(posts, 1);
-    });
+    }, skip: AppConfig.oauthRegistryUrl.isEmpty ? 'Built without a registry' : false);
 
     test('does not remember a failed publication', () async {
       when(mockStorage.read(key: anyNamed('key'))).thenAnswer((_) async => null);

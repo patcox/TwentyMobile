@@ -1,23 +1,77 @@
 import Foundation
 
 enum TwentyContactsSnapshot {
-    static let appGroupId = "group.com.luciosoft.pocketcrm"
+    static let appGroupId = "group.net.patcox.venti"
     static let fileName = "twenty_people.json"
     static let lastIdsKey = "twenty_people_last_ids"
     static let lastFingerprintsKey = "twenty_people_last_fingerprints"
 
-    struct Person: Sendable {
+    struct Person: Codable, Equatable, Sendable {
+        struct Birthday: Codable, Equatable, Sendable {
+            let month: Int
+            let day: Int
+            /// Missing when only the day is known.
+            let year: Int?
+        }
+
         let id: String
         let givenName: String
         let familyName: String
-        let email: String?
-        let phone: String?
+        let emails: [String]
+        let phones: [String]
         let organization: String?
+        let birthday: Birthday?
+
+        init(
+            id: String,
+            givenName: String,
+            familyName: String,
+            emails: [String] = [],
+            phones: [String] = [],
+            organization: String? = nil,
+            birthday: Birthday? = nil
+        ) {
+            self.id = id
+            self.givenName = givenName
+            self.familyName = familyName
+            self.emails = emails
+            self.phones = phones
+            self.organization = organization
+            self.birthday = birthday
+        }
+
+        /// Reads a person sent by the Dart side. Nil without an id.
+        init?(map: [String: Any]) {
+            guard let id = map["id"] as? String, !id.isEmpty else { return nil }
+            var birthday: Birthday?
+            if let raw = map["birthday"] as? [String: Any],
+               let month = raw["month"] as? Int, (1...12).contains(month),
+               let day = raw["day"] as? Int, (1...31).contains(day) {
+                birthday = Birthday(month: month, day: day, year: raw["year"] as? Int)
+            }
+            self.init(
+                id: id,
+                givenName: map["givenName"] as? String ?? "",
+                familyName: map["familyName"] as? String ?? "",
+                emails: (map["emails"] as? [String] ?? []).compactMap(nonempty),
+                phones: (map["phones"] as? [String] ?? []).compactMap(nonempty),
+                organization: nonempty(map["organization"] as? String),
+                birthday: birthday
+            )
+        }
 
         /// Stable field signature used to skip unchanged people in enumerateChanges.
         var fingerprint: String {
-            [id, givenName, familyName, email ?? "", phone ?? "", organization ?? ""]
-                .joined(separator: "\u{1e}")
+            let born = birthday.map { "\($0.month)-\($0.day)-\($0.year ?? 0)" } ?? ""
+            return [
+                id,
+                givenName,
+                familyName,
+                emails.joined(separator: "\u{1f}"),
+                phones.joined(separator: "\u{1f}"),
+                organization ?? "",
+                born,
+            ].joined(separator: "\u{1e}")
         }
     }
 
@@ -26,7 +80,7 @@ enum TwentyContactsSnapshot {
         let deletedIds: [String]
     }
 
-    struct Payload: Sendable {
+    struct Payload: Codable, Sendable {
         let generation: String
         let contacts: [Person]
 
@@ -53,28 +107,16 @@ enum TwentyContactsSnapshot {
     static func load() -> Payload {
         guard let fileURL,
               let data = try? Data(contentsOf: fileURL),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+              let payload = try? JSONDecoder().decode(Payload.self, from: data)
         else {
             return Payload(generation: "empty", contacts: [])
         }
-
-        let generation = (json["generation"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "empty"
-        let rawContacts = json["contacts"] as? [[String: Any]] ?? []
-        let contacts = rawContacts.compactMap { map -> Person? in
-            guard let id = map["id"] as? String, !id.isEmpty else { return nil }
-            return Person(
-                id: id,
-                givenName: map["givenName"] as? String ?? "",
-                familyName: map["familyName"] as? String ?? "",
-                email: nonempty(map["email"] as? String),
-                phone: nonempty(map["phone"] as? String),
-                organization: nonempty(map["organization"] as? String)
-            )
-        }
-        return Payload(generation: generation, contacts: contacts)
+        return payload
     }
 
-    static func write(contacts: [[String: Any]]) throws {
+    /// Replaces everyone. Returns false when nothing changed.
+    @discardableResult
+    static func write(contacts raw: [[String: Any]]) throws -> Bool {
         guard let directoryURL, let fileURL else {
             throw NSError(
                 domain: "TwentyContactsSnapshot",
@@ -83,99 +125,14 @@ enum TwentyContactsSnapshot {
             )
         }
 
-        try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
-
-        let sanitized: [[String: Any]] = contacts.compactMap(sanitize)
-        try writeSanitized(sanitized)
-    }
-
-    static func upsert(contact: [String: Any]) throws {
-        guard let item = sanitize(contact) else {
-            throw NSError(
-                domain: "TwentyContactsSnapshot",
-                code: 2,
-                userInfo: [NSLocalizedDescriptionKey: "contact id is required"]
-            )
-        }
-        guard let id = item["id"] as? String, !id.isEmpty else {
-            throw NSError(
-                domain: "TwentyContactsSnapshot",
-                code: 2,
-                userInfo: [NSLocalizedDescriptionKey: "contact id is required"]
-            )
-        }
-        var contacts = load().contacts.map(dictionary(from:))
-        if let index = contacts.firstIndex(where: { ($0["id"] as? String) == id }) {
-            contacts[index] = item
-        } else {
-            contacts.append(item)
-        }
-        try writeSanitized(contacts)
-    }
-
-    static func delete(id: String) throws {
-        let trimmed = id.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        let contacts = load().contacts
-            .map(dictionary(from:))
-            .filter { ($0["id"] as? String) != trimmed }
-        try writeSanitized(contacts)
-    }
-
-    private static func writeSanitized(_ contacts: [[String: Any]]) throws {
-        guard let directoryURL, let fileURL else {
-            throw NSError(
-                domain: "TwentyContactsSnapshot",
-                code: 1,
-                userInfo: [NSLocalizedDescriptionKey: "App Group container is unavailable"]
-            )
-        }
+        let contacts = raw.compactMap(Person.init(map:))
+        let current = load()
+        if current.generation != "empty", current.contacts == contacts { return false }
 
         try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
-
-        let payload: [String: Any] = [
-            "generation": ISO8601DateFormatter().string(from: Date()),
-            "contacts": contacts,
-        ]
-        let data = try JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted])
-        let tempURL = directoryURL.appendingPathComponent("\(fileName).tmp")
-        try data.write(to: tempURL, options: .atomic)
-        if FileManager.default.fileExists(atPath: fileURL.path) {
-            _ = try FileManager.default.replaceItemAt(fileURL, withItemAt: tempURL)
-        } else {
-            try FileManager.default.moveItem(at: tempURL, to: fileURL)
-        }
-    }
-
-    private static func sanitize(_ raw: [String: Any]) -> [String: Any]? {
-        guard let id = raw["id"] as? String, !id.isEmpty else { return nil }
-        var item: [String: Any] = [
-            "id": id,
-            "givenName": raw["givenName"] as? String ?? "",
-            "familyName": raw["familyName"] as? String ?? "",
-        ]
-        if let email = nonempty(raw["email"] as? String) {
-            item["email"] = email
-        }
-        if let phone = nonempty(raw["phone"] as? String) {
-            item["phone"] = phone
-        }
-        if let organization = nonempty(raw["organization"] as? String) {
-            item["organization"] = organization
-        }
-        return item
-    }
-
-    private static func dictionary(from person: Person) -> [String: Any] {
-        var item: [String: Any] = [
-            "id": person.id,
-            "givenName": person.givenName,
-            "familyName": person.familyName,
-        ]
-        if let email = person.email { item["email"] = email }
-        if let phone = person.phone { item["phone"] = phone }
-        if let organization = person.organization { item["organization"] = organization }
-        return item
+        let payload = Payload(generation: UUID().uuidString, contacts: contacts)
+        try JSONEncoder().encode(payload).write(to: fileURL, options: .atomic)
+        return true
     }
 
     static func lastEnumeratedIds() -> [String] {

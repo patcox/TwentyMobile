@@ -74,15 +74,22 @@ final class TwentyPeopleEnumerator: ContactItemEnumerator {
         let contact = CNMutableContact()
         contact.givenName = person.givenName
         contact.familyName = person.familyName
-        if let email = person.email {
-            contact.emailAddresses = [
-                CNLabeledValue(label: CNLabelWork, value: email as NSString),
-            ]
+        contact.emailAddresses = person.emails.map {
+            CNLabeledValue(label: CNLabelOther, value: $0 as NSString)
         }
-        if let phone = person.phone {
-            contact.phoneNumbers = [
-                CNLabeledValue(label: CNLabelPhoneNumberMain, value: CNPhoneNumber(stringValue: phone)),
-            ]
+        contact.phoneNumbers = person.phones.enumerated().map { index, phone in
+            CNLabeledValue(
+                label: index == 0 ? CNLabelPhoneNumberMain : CNLabelOther,
+                value: CNPhoneNumber(stringValue: phone)
+            )
+        }
+        if let birthday = person.birthday {
+            var date = DateComponents()
+            date.calendar = Calendar(identifier: .gregorian)
+            date.month = birthday.month
+            date.day = birthday.day
+            date.year = birthday.year
+            contact.birthday = date
         }
         if let organization = person.organization {
             contact.organizationName = organization

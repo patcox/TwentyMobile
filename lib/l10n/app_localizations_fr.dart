@@ -1090,4 +1090,79 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get scanPartialSave =>
       'Contact ajouté, mais l\'entreprise ou le poste n\'ont pas pu être enregistrés';
+
+  @override
+  String get lists => 'Listes';
+
+  @override
+  String searchNamed(String name) {
+    return 'Rechercher $name...';
+  }
+
+  @override
+  String addNamed(String name) {
+    return 'Ajouter $name';
+  }
+
+  @override
+  String newNamed(String name) {
+    return 'Nouveau : $name';
+  }
+
+  @override
+  String editNamed(String name) {
+    return 'Modifier $name';
+  }
+
+  @override
+  String deleteNamed(String name) {
+    return 'Supprimer $name';
+  }
+
+  @override
+  String selectNamed(String name) {
+    return 'Sélectionner $name';
+  }
+
+  @override
+  String saveNamed(String name) {
+    return 'Enregistrer $name';
+  }
+
+  @override
+  String namedCreated(String name) {
+    return 'Création réussie : $name';
+  }
+
+  @override
+  String namedUpdated(String name) {
+    return 'Mise à jour réussie : $name';
+  }
+
+  @override
+  String namedDeleted(String name) {
+    return 'Suppression réussie : $name';
+  }
+
+  @override
+  String noNamedFound(String name) {
+    return 'Aucun résultat : $name';
+  }
+
+  @override
+  String get nameLabel => 'Nom';
+
+  @override
+  String get mailingAddress => 'Adresse';
+
+  @override
+  String peopleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personnes',
+      one: '1 personne',
+    );
+    return '$_temp0';
+  }
 }

@@ -29,6 +29,13 @@ mixin _$Company {
   String? get logoUrl => throw _privateConstructorUsedError;
   int? get employeesCount => throw _privateConstructorUsedError;
   DateTime? get createdAt => throw _privateConstructorUsedError;
+
+  /// Mailing address on one or more lines, null when empty or not loaded.
+  String? get address => throw _privateConstructorUsedError;
+
+  /// The first few linked people. Null when the query didn't ask for them.
+  List<Contact>? get members => throw _privateConstructorUsedError;
+  int? get memberCount => throw _privateConstructorUsedError;
   Map<String, dynamic> get customFields => throw _privateConstructorUsedError;
 
   /// Serializes this Company to a JSON map.
@@ -54,6 +61,9 @@ abstract class $CompanyCopyWith<$Res> {
     String? logoUrl,
     int? employeesCount,
     DateTime? createdAt,
+    String? address,
+    List<Contact>? members,
+    int? memberCount,
     Map<String, dynamic> customFields,
   });
 }
@@ -81,6 +91,9 @@ class _$CompanyCopyWithImpl<$Res, $Val extends Company>
     Object? logoUrl = freezed,
     Object? employeesCount = freezed,
     Object? createdAt = freezed,
+    Object? address = freezed,
+    Object? members = freezed,
+    Object? memberCount = freezed,
     Object? customFields = null,
   }) {
     return _then(
@@ -117,6 +130,18 @@ class _$CompanyCopyWithImpl<$Res, $Val extends Company>
                 ? _value.createdAt
                 : createdAt // ignore: cast_nullable_to_non_nullable
                       as DateTime?,
+            address: freezed == address
+                ? _value.address
+                : address // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            members: freezed == members
+                ? _value.members
+                : members // ignore: cast_nullable_to_non_nullable
+                      as List<Contact>?,
+            memberCount: freezed == memberCount
+                ? _value.memberCount
+                : memberCount // ignore: cast_nullable_to_non_nullable
+                      as int?,
             customFields: null == customFields
                 ? _value.customFields
                 : customFields // ignore: cast_nullable_to_non_nullable
@@ -144,6 +169,9 @@ abstract class _$$CompanyImplCopyWith<$Res> implements $CompanyCopyWith<$Res> {
     String? logoUrl,
     int? employeesCount,
     DateTime? createdAt,
+    String? address,
+    List<Contact>? members,
+    int? memberCount,
     Map<String, dynamic> customFields,
   });
 }
@@ -170,6 +198,9 @@ class __$$CompanyImplCopyWithImpl<$Res>
     Object? logoUrl = freezed,
     Object? employeesCount = freezed,
     Object? createdAt = freezed,
+    Object? address = freezed,
+    Object? members = freezed,
+    Object? memberCount = freezed,
     Object? customFields = null,
   }) {
     return _then(
@@ -206,6 +237,18 @@ class __$$CompanyImplCopyWithImpl<$Res>
             ? _value.createdAt
             : createdAt // ignore: cast_nullable_to_non_nullable
                   as DateTime?,
+        address: freezed == address
+            ? _value.address
+            : address // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        members: freezed == members
+            ? _value._members
+            : members // ignore: cast_nullable_to_non_nullable
+                  as List<Contact>?,
+        memberCount: freezed == memberCount
+            ? _value.memberCount
+            : memberCount // ignore: cast_nullable_to_non_nullable
+                  as int?,
         customFields: null == customFields
             ? _value._customFields
             : customFields // ignore: cast_nullable_to_non_nullable
@@ -227,8 +270,12 @@ class _$CompanyImpl implements _Company {
     this.logoUrl,
     this.employeesCount,
     this.createdAt,
+    this.address,
+    final List<Contact>? members,
+    this.memberCount,
     final Map<String, dynamic> customFields = const {},
-  }) : _customFields = customFields;
+  }) : _members = members,
+       _customFields = customFields;
 
   factory _$CompanyImpl.fromJson(Map<String, dynamic> json) =>
       _$$CompanyImplFromJson(json);
@@ -249,6 +296,26 @@ class _$CompanyImpl implements _Company {
   final int? employeesCount;
   @override
   final DateTime? createdAt;
+
+  /// Mailing address on one or more lines, null when empty or not loaded.
+  @override
+  final String? address;
+
+  /// The first few linked people. Null when the query didn't ask for them.
+  final List<Contact>? _members;
+
+  /// The first few linked people. Null when the query didn't ask for them.
+  @override
+  List<Contact>? get members {
+    final value = _members;
+    if (value == null) return null;
+    if (_members is EqualUnmodifiableListView) return _members;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(value);
+  }
+
+  @override
+  final int? memberCount;
   final Map<String, dynamic> _customFields;
   @override
   @JsonKey()
@@ -260,7 +327,7 @@ class _$CompanyImpl implements _Company {
 
   @override
   String toString() {
-    return 'Company(id: $id, name: $name, domainName: $domainName, industry: $industry, website: $website, logoUrl: $logoUrl, employeesCount: $employeesCount, createdAt: $createdAt, customFields: $customFields)';
+    return 'Company(id: $id, name: $name, domainName: $domainName, industry: $industry, website: $website, logoUrl: $logoUrl, employeesCount: $employeesCount, createdAt: $createdAt, address: $address, members: $members, memberCount: $memberCount, customFields: $customFields)';
   }
 
   @override
@@ -280,6 +347,10 @@ class _$CompanyImpl implements _Company {
                 other.employeesCount == employeesCount) &&
             (identical(other.createdAt, createdAt) ||
                 other.createdAt == createdAt) &&
+            (identical(other.address, address) || other.address == address) &&
+            const DeepCollectionEquality().equals(other._members, _members) &&
+            (identical(other.memberCount, memberCount) ||
+                other.memberCount == memberCount) &&
             const DeepCollectionEquality().equals(
               other._customFields,
               _customFields,
@@ -298,6 +369,9 @@ class _$CompanyImpl implements _Company {
     logoUrl,
     employeesCount,
     createdAt,
+    address,
+    const DeepCollectionEquality().hash(_members),
+    memberCount,
     const DeepCollectionEquality().hash(_customFields),
   );
 
@@ -325,6 +399,9 @@ abstract class _Company implements Company {
     final String? logoUrl,
     final int? employeesCount,
     final DateTime? createdAt,
+    final String? address,
+    final List<Contact>? members,
+    final int? memberCount,
     final Map<String, dynamic> customFields,
   }) = _$CompanyImpl;
 
@@ -346,6 +423,16 @@ abstract class _Company implements Company {
   int? get employeesCount;
   @override
   DateTime? get createdAt;
+
+  /// Mailing address on one or more lines, null when empty or not loaded.
+  @override
+  String? get address;
+
+  /// The first few linked people. Null when the query didn't ask for them.
+  @override
+  List<Contact>? get members;
+  @override
+  int? get memberCount;
   @override
   Map<String, dynamic> get customFields;
 
