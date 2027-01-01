@@ -30,6 +30,62 @@ void main() {
       );
     });
 
+    test('saving a phone number keeps the other numbers', () async {
+      final others = [
+        {'number': '6505550101', 'callingCode': '+1', 'countryCode': 'US'},
+      ];
+      when(mockAuthService.isTokenExpired()).thenAnswer((_) async => false);
+      when(mockClient.query(any)).thenAnswer((_) async => QueryResult(
+            source: QueryResultSource.network,
+            options: QueryOptions(document: gql('')),
+            data: {
+              'person': {
+                'phones': {'additionalPhones': others},
+              },
+            },
+          ));
+      when(mockClient.mutate(any)).thenAnswer((_) async => QueryResult(
+            source: QueryResultSource.network,
+            options: QueryOptions(document: gql('')),
+            data: {
+              'updatePerson': {
+                'id': 'c-1',
+                'name': {'firstName': 'Jane', 'lastName': 'Doe'},
+              },
+            },
+          ));
+
+      final repo = TwentyContactRepository(baseConnector);
+      await repo.updateContact('c-1', phone: '+16505550100');
+      await repo.updateContact('c-1', firstName: 'Jane');
+
+      final inputs = verify(mockClient.mutate(captureAny)).captured
+          .map((o) => (o as MutationOptions).variables['input'])
+          .toList();
+      expect(inputs.first['phones'], {
+        'primaryPhoneNumber': '+16505550100',
+        'additionalPhones': others,
+      });
+      expect(inputs.last.containsKey('phones'), isFalse);
+      verify(mockClient.query(any)).called(1);
+    });
+
+    test('a failed lookup of the other numbers saves nothing', () async {
+      when(mockAuthService.isTokenExpired()).thenAnswer((_) async => false);
+      when(mockClient.query(any)).thenAnswer((_) async => QueryResult(
+            source: QueryResultSource.network,
+            options: QueryOptions(document: gql('')),
+            data: {'person': null},
+          ));
+
+      final repo = TwentyContactRepository(baseConnector);
+      await expectLater(
+        repo.updateContact('c-1', phone: '+16505550100'),
+        throwsException,
+      );
+      verifyNever(mockClient.mutate(any));
+    });
+
     test('TwentyContactRepository can be instantiated and used independently', () async {
       final contactRepo = TwentyContactRepository(baseConnector);
 

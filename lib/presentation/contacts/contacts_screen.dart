@@ -494,7 +494,6 @@ class AddContactSheetState extends ConsumerState<AddContactSheet> {
                   AbsorbPointer(
                     absorbing: _isLoading,
                     child: PhoneInputField(
-                      key: ValueKey('phone_${_phoneController.text}'),
                       initialValue: _phoneController.text,
                       onChanged: (val) {
                         _phoneController.text = val ?? '';

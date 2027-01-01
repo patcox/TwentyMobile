@@ -1,9 +1,8 @@
 import 'package:gql/language.dart' show parseString;
 import 'package:graphql_flutter/graphql_flutter.dart';
-import 'package:pocketcrm/core/data/country_codes.dart';
+import 'package:pocketcrm/core/utils/phone_format.dart';
 import 'package:pocketcrm/data/connectors/base_graphql_connector.dart';
 import 'package:pocketcrm/domain/models/contact.dart';
-import 'package:pocketcrm/shared/widgets/phone_input_field.dart';
 import 'package:pocketcrm/data/graphql/crm_queries.dart';
 
 class TwentyContactRepository {
@@ -142,23 +141,11 @@ class TwentyContactRepository {
   }) async {
     const String mutation = createContactMutation;
 
-    String? phoneCountryCode;
-    if (phone != null) {
-      final parsed = PhoneInputField.parseE164(phone);
-      final match = countryCodes.where((c) => c.dialCode == parsed.$1).toList();
-      if (match.isNotEmpty) {
-        phoneCountryCode = match.first.isoCode;
-      }
-    }
-
     final input = {
       'name': {'firstName': firstName, 'lastName': lastName},
       if (email != null) 'emails': {'primaryEmail': email},
-      if (phone != null)
-        'phones': {
-          'primaryPhoneNumber': phone,
-          'primaryPhoneCountryCode': ?phoneCountryCode,
-        },
+      // Twenty works out the country from the calling code.
+      if (phone != null) 'phones': {'primaryPhoneNumber': withCallingCode(phone)},
     };
 
     final MutationOptions options = MutationOptions(
@@ -197,16 +184,10 @@ class TwentyContactRepository {
       input['emails'] = {'primaryEmail': email};
     }
     if (phone != null) {
-      String? phoneCountryCode;
-      final parsed = PhoneInputField.parseE164(phone);
-      final match = countryCodes.where((c) => c.dialCode == parsed.$1).toList();
-      if (match.isNotEmpty) {
-        phoneCountryCode = match.first.isoCode;
-      }
-
       input['phones'] = {
-        'primaryPhoneNumber': phone,
-        'primaryPhoneCountryCode': ?phoneCountryCode,
+        'primaryPhoneNumber': withCallingCode(phone),
+        // Twenty removes the other numbers when they are left out.
+        'additionalPhones': await _additionalPhones(id),
       };
     }
     if (clearCompany) {
@@ -230,6 +211,20 @@ class TwentyContactRepository {
     return Contact.fromTwenty(
       result.data?['updatePerson'] as Map<String, dynamic>,
     );
+  }
+
+  Future<Object?> _additionalPhones(String id) async {
+    final QueryResult result = await _base.queryWithRefresh(
+      QueryOptions(
+        document: parseString(getAdditionalPhonesQuery),
+        variables: {'id': id},
+        fetchPolicy: FetchPolicy.networkOnly,
+      ),
+    );
+    _base.handleResultException(result);
+    final person = result.data?['person'];
+    if (person == null) throw Exception('Contact not found');
+    return person['phones']?['additionalPhones'];
   }
 
   Future<void> deleteContact(String id) async {

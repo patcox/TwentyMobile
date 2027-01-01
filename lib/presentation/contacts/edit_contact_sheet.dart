@@ -132,7 +132,6 @@ class _EditContactSheetState extends ConsumerState<EditContactSheet> {
                   AbsorbPointer(
                     absorbing: _isLoading,
                     child: PhoneInputField(
-                      key: ValueKey('edit_phone_${_phoneController.text}'),
                       initialValue: _phoneController.text,
                       onChanged: (val) {
                         _phoneController.text = val ?? '';
@@ -259,6 +258,12 @@ class _EditContactSheetState extends ConsumerState<EditContactSheet> {
     );
   }
 
+  /// The text to save, or null when it is empty or still what it was.
+  String? _changed(TextEditingController controller, String? before) {
+    final text = controller.text.trim();
+    return text.isEmpty || text == before?.trim() ? null : text;
+  }
+
   Future<void> _saveContact() async {
     final navigator = Navigator.of(context);
     if (!await DemoUtils.checkDemoAction(context, ref)) return;
@@ -277,8 +282,8 @@ class _EditContactSheetState extends ConsumerState<EditContactSheet> {
               widget.contact.id,
               firstName: _firstNameController.text.trim(),
               lastName: _lastNameController.text.trim(),
-              email: _emailController.text.trim().isEmpty ? null : _emailController.text.trim(),
-              phone: _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
+              email: _changed(_emailController, widget.contact.email),
+              phone: _changed(_phoneController, widget.contact.phone),
               companyId: _selectedCompanyId,
               clearCompany: _selectedCompanyId == null,
             );

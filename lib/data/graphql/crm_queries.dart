@@ -95,6 +95,14 @@ const String createContactMutation = r'''
       }
     ''';
 
+const String getAdditionalPhonesQuery = r'''
+      query GetAdditionalPhones($id: UUID!) {
+        person(filter: { id: { eq: $id } }) {
+          phones { additionalPhones }
+        }
+      }
+    ''';
+
 const String updateContactMutation = r'''
       mutation UpdatePerson($id: UUID!, $input: PersonUpdateInput!) {
         updatePerson(id: $id, data: $input) {
