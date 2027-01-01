@@ -14,8 +14,12 @@ enum IosContactsProviderPlugin {
         channel.setMethodCallHandler { call, result in
             switch call.method {
             case "isSupported":
+                // No container means the build left out the app group (see
+                // scripts/ios_device.sh), so Settings hides the switch.
                 if #available(iOS 18.0, *) {
-                    result(true)
+                    result(FileManager.default.containerURL(
+                        forSecurityApplicationGroupIdentifier: TwentyContactsSnapshot.appGroupId
+                    ) != nil)
                 } else {
                     result(false)
                 }
