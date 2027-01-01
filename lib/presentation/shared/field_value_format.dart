@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'package:pocketcrm/core/utils/phone_format.dart';
 import 'package:pocketcrm/domain/models/metadata/field_metadata.dart';
 
 /// Readable text for a field value as Twenty returns it: option labels instead
@@ -30,6 +31,13 @@ String? formatFieldValue(
     case 'DATE_TIME':
       final instant = DateTime.tryParse('$value')?.toLocal();
       return instant == null ? '$value' : _formatDay(instant, locale, now);
+    case 'PHONES':
+      final number = value is Map ? value['primaryPhoneNumber'] : null;
+      if (number is! String || number.isEmpty) return null;
+      final code = number.startsWith('+')
+          ? ''
+          : (value as Map)['primaryPhoneCallingCode'] ?? '';
+      return formatPhone('$code$number');
     case 'NUMBER':
       if (value is double && value == value.roundToDouble()) {
         return value.toInt().toString();
@@ -60,6 +68,15 @@ String _formatDay(DateTime day, String? locale, DateTime? now) {
       : DateFormat.yMMMd(locale).format(day);
 }
 
+/// Columns that say how a record got into Twenty, not who or what it is.
+const _bookkeepingFields = {
+  'createdAt',
+  'createdBy',
+  'updatedAt',
+  'updatedBy',
+  'deletedAt',
+};
+
 /// One line that sums up a record: the first [max] filled [columns].
 ///
 /// Numbers and yes/no fields carry their label, since a bare "45" or "true"
@@ -74,7 +91,9 @@ String summarizeColumns(
   final parts = <String>[];
   for (final field in columns) {
     if (parts.length == max) break;
-    if (field.name == 'name') continue;
+    if (field.name == 'name' || _bookkeepingFields.contains(field.name)) {
+      continue;
+    }
     final value = data[field.name];
     final label = field.label ?? field.name;
     if (field.type.toUpperCase() == 'BOOLEAN') {

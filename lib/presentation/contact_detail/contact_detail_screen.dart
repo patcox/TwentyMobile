@@ -6,6 +6,7 @@ import 'package:flutter_contacts/flutter_contacts.dart' as fc;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:pocketcrm/core/utils/phone_format.dart';
 import 'package:pocketcrm/core/di/dynamic_preferences_provider.dart';
 import 'package:pocketcrm/core/di/metadata_provider.dart';
 import 'package:pocketcrm/core/di/opportunity_providers.dart';
@@ -600,7 +601,7 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                       title: Text(
-                        contact.phone ?? '—',
+                        hasPhone ? formatPhone(contact.phone!) : '—',
                         style: theme.textTheme.bodyLarge?.copyWith(
                           color: hasPhone
                               ? theme.colorScheme.onSurface

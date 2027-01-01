@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_contacts/flutter_contacts.dart' as fc;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:pocketcrm/core/utils/phone_format.dart';
 import 'package:pocketcrm/core/di/metadata_provider.dart';
 import 'package:pocketcrm/core/di/saved_view_providers.dart';
 import 'package:pocketcrm/core/localization/object_names.dart';
@@ -252,8 +253,11 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> {
                                           Expanded(
                                             child: Text(
                                               contact.email ??
-                                                  contact.phone ??
-                                                  l10n.noDetailsAvailable,
+                                                  (contact.phone == null
+                                                      ? l10n.noDetailsAvailable
+                                                      : formatPhone(
+                                                          contact.phone!,
+                                                        )),
                                               style: theme.textTheme.bodySmall,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pocketcrm/presentation/shared/twenty_ui.dart';
 import 'package:pocketcrm/core/localization/object_names.dart';
 import 'package:pocketcrm/core/di/providers.dart';
 import 'package:pocketcrm/core/localization/l10n_extension.dart';
@@ -132,15 +133,10 @@ class _CompanyPickerBottomSheetState
                       itemBuilder: (context, index) {
                         final company = companies[index];
                         return ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor: Theme.of(context)
-                                .colorScheme
-                                .primaryContainer,
-                            child: Text(
-                              company.name.isNotEmpty
-                                  ? company.name[0].toUpperCase()
-                                  : '?',
-                            ),
+                          leading: TwentyAvatar(
+                            label: company.name,
+                            size: 40,
+                            isSquare: true,
                           ),
                           title: Text(company.name),
                           subtitle: company.domainName != null

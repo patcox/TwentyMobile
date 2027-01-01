@@ -182,6 +182,42 @@ void main() {
       );
     });
 
+    test('leaves out who created a record and when', () {
+      expect(
+        summarizeColumns(
+          [
+            FieldMetadata(id: '1', name: 'createdBy', type: 'ACTOR'),
+            FieldMetadata(id: '2', name: 'createdAt', type: 'DATE_TIME'),
+            circle,
+          ],
+          {
+            'createdBy': {'source': 'API', 'name': 'Import key'},
+            'createdAt': '2030-01-01T00:00:00Z',
+            'circle': 'CLOSE',
+          },
+        ),
+        'Close friends',
+      );
+    });
+
+    test('formats a phone field, and skips an empty one', () {
+      final phones = FieldMetadata(id: 'p', name: 'phones', type: 'PHONES');
+      expect(
+        formatFieldValue(phones, {
+          'primaryPhoneNumber': '6505550100',
+          'primaryPhoneCallingCode': '+1',
+        }),
+        '(650) 555-0100',
+      );
+      expect(
+        formatFieldValue(phones, {
+          'primaryPhoneNumber': '',
+          'primaryPhoneCallingCode': '+1',
+        }),
+        isNull,
+      );
+    });
+
     test('shows the year of a past date', () {
       expect(
         formatFieldValue(next, '2029-06-02', locale: 'en', now: now),

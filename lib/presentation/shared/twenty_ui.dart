@@ -75,28 +75,23 @@ class TwentyAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = ColorUtils.avatarColor(label);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = ColorUtils.initialsColors(Theme.of(context).brightness);
     final radius = isSquare ? (size * 0.24).clamp(8.0, 16.0) : size / 2;
 
     Widget fallback() => Container(
           width: size,
           height: size,
           decoration: BoxDecoration(
-            color: color.withValues(alpha: isDark ? 0.20 : 0.12),
+            color: colors.background,
             borderRadius: BorderRadius.circular(radius),
-            border: Border.all(
-              color: color.withValues(alpha: isDark ? 0.30 : 0.20),
-              width: 1,
-            ),
           ),
           alignment: Alignment.center,
           child: fallbackIcon != null && label.trim().isEmpty
-              ? Icon(fallbackIcon, color: color, size: size * 0.46)
+              ? Icon(fallbackIcon, color: colors.text, size: size * 0.46)
               : Text(
                   _initials(label),
                   style: TextStyle(
-                    color: color,
+                    color: colors.text,
                     fontWeight: FontWeight.w700,
                     fontSize: (size * 0.36).clamp(11.0, 32.0),
                     letterSpacing: -0.3,

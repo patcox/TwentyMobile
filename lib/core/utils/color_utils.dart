@@ -1,6 +1,13 @@
 import 'package:flutter/material.dart';
 
 class ColorUtils {
+  /// The one neutral gray behind every person's and company's initials.
+  static ({Color background, Color text}) initialsColors(
+    Brightness brightness,
+  ) => brightness == Brightness.dark
+      ? (background: const Color(0xFF3F3F46), text: const Color(0xFFD4D4D8))
+      : (background: const Color(0xFFE4E4E7), text: const Color(0xFF52525B));
+
   /// Generates a consistent Twenty-style harmonious accent color for a given string.
   static Color avatarColor(String name) {
     if (name.isEmpty) return const Color(0xFF71717A);
