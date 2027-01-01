@@ -15,6 +15,9 @@ class SavedView {
   /// Visible columns, as field metadata ids, in the order set in Twenty.
   final List<String> fieldIds;
 
+  /// The field a board's columns stand for. Null for any other view.
+  final String? boardFieldId;
+
   const SavedView({
     required this.id,
     required this.name,
@@ -23,6 +26,7 @@ class SavedView {
     this.position = 0,
     this.isIndex = false,
     this.fieldIds = const [],
+    this.boardFieldId,
   });
 
   /// View types that are a list of records. The others back record pages and
@@ -63,6 +67,9 @@ class SavedView {
       icon: json['icon'] as String?,
       position: _number(json['position']),
       isIndex: json['key'] == 'INDEX',
+      boardFieldId: json['type'] == 'KANBAN'
+          ? json['mainGroupByFieldMetadataId'] as String?
+          : null,
       fieldIds: [for (final f in columns) f['fieldMetadataId'] as String],
     );
   }

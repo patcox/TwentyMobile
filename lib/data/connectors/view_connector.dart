@@ -19,6 +19,7 @@ class ViewConnector {
           position
           isActive
           objectMetadataId
+          mainGroupByFieldMetadataId
           viewFields {
             fieldMetadataId
             isVisible

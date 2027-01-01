@@ -18,6 +18,7 @@ import 'package:pocketcrm/domain/models/metadata/field_metadata.dart';
 import 'package:pocketcrm/domain/models/metadata/object_metadata.dart';
 import 'package:pocketcrm/domain/services/contact_share_service.dart';
 import 'package:pocketcrm/presentation/shared/address_tile.dart';
+import 'package:pocketcrm/presentation/shared/edit_field.dart';
 import 'package:pocketcrm/presentation/contact_detail/voice_note_sheet.dart';
 import 'package:pocketcrm/presentation/contacts/edit_contact_sheet.dart';
 import 'package:pocketcrm/presentation/opportunities/opportunities_screen.dart';
@@ -35,7 +36,6 @@ import 'package:pocketcrm/presentation/tasks/tasks_screen.dart';
 import 'package:pocketcrm/presentation/workflows/workflow_action_button.dart';
 import 'package:pocketcrm/presentation/workflows/workflow_bottom_sheet.dart';
 import 'package:pocketcrm/shared/widgets/constrained_content.dart';
-import 'package:pocketcrm/shared/widgets/custom_field_edit_dialog.dart';
 import 'package:pocketcrm/shared/widgets/task_card.dart';
 
 class ContactDetailScreen extends ConsumerStatefulWidget {
@@ -687,26 +687,21 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
                                 )
                               : Text(text ?? '—'),
                           subtitle: Text(field.label ?? field.name),
-                          onTap: field.isReadOnly ? null : () {
-                            showDialog(
-                              context: context,
-                              builder: (context) => CustomFieldEditDialog(
-                                entityId: contact.id,
-                                entityType: 'person',
-                                fieldName: field.name,
-                                initialValue: value,
-                                metadata: field,
-                                onSave: (updatedFields) async {
-                                  await ref
+                          onTap: !canEditField(field)
+                              ? null
+                              : () => editField(
+                                  context,
+                                  entityId: contact.id,
+                                  entityType: 'person',
+                                  field: field,
+                                  value: value,
+                                  onSave: (updated) => ref
                                       .read(contactsProvider.notifier)
                                       .updateContact(
                                         contact.id,
-                                        customFields: updatedFields,
-                                      );
-                                },
-                              ),
-                            );
-                          },
+                                        customFields: updated,
+                                      ),
+                                ),
                         );
                       }),
                     ],

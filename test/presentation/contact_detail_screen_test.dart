@@ -141,6 +141,78 @@ void main() {
       expect(find.byType(CustomFieldEditDialog), findsOneWidget);
     });
 
+    testWidgets('Picks a select value in two taps, and ticks several tags', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(390, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final contact = Contact(
+        id: 'c-1',
+        firstName: 'Marco',
+        lastName: 'Rossi',
+        customFields: {
+          'tier': 'ACTIVE',
+          'tags': ['A', 'RETIRED'],
+          'budget': {'amountMicros': 1000000, 'currencyCode': 'USD'},
+        },
+      );
+      when(mockCRMRepository.getContactById('c-1')).thenAnswer((_) async => contact);
+      when(mockCRMRepository.getNotesByContact('c-1')).thenAnswer((_) async => []);
+      when(mockCRMRepository.getManualWorkflows(objectType: 'person')).thenAnswer((_) async => []);
+      when(mockCRMRepository.getContacts()).thenAnswer((_) async => (contacts: [contact], endCursor: null, hasNextPage: false));
+      when(mockCRMRepository.updateContact('c-1', customFields: anyNamed('customFields'))).thenAnswer((_) async => contact);
+
+      Map<String, Object?> option(String value, String label, int position) =>
+          {'value': value, 'label': label, 'position': position};
+      await tester.pumpWidget(createWidgetUnderTest('c-1', metadata: [
+        ObjectMetadata.fromJson({
+          'id': 'o',
+          'nameSingular': 'person',
+          'namePlural': 'people',
+          'fields': [
+            {'id': '1', 'name': 'tier', 'label': 'Tier', 'type': 'SELECT', 'options': [option('DORMANT', 'Dormant', 1), option('ACTIVE', 'Active', 0)]},
+            {'id': '2', 'name': 'tags', 'label': 'Tags', 'type': 'MULTI_SELECT', 'options': [option('A', 'Alpha', 0), option('B', 'Beta', 1)]},
+            {'id': '3', 'name': 'budget', 'label': 'Budget', 'type': 'CURRENCY'},
+          ],
+        }),
+      ]));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Tier'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dormant'));
+      await tester.pumpAndSettle();
+      verify(mockCRMRepository.updateContact('c-1', customFields: {'tier': 'DORMANT'})).called(1);
+
+      await tester.tap(find.text('Tier'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Clear'));
+      await tester.pumpAndSettle();
+      verify(mockCRMRepository.updateContact('c-1', customFields: {'tier': null})).called(1);
+
+      await tester.tap(find.text('Tags'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Beta'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      verify(mockCRMRepository.updateContact('c-1', customFields: {
+        'tags': ['A', 'RETIRED', 'B'],
+      })).called(1);
+
+      // Choosing the value it already has saves nothing.
+      await tester.tap(find.text('Tier'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, 'Active').last);
+      await tester.pumpAndSettle();
+
+      // No editor for a type that text would overwrite.
+      await tester.tap(find.text('Budget'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CustomFieldEditDialog), findsNothing);
+      verifyNever(mockCRMRepository.updateContact('c-1', customFields: anyNamed('customFields')));
+    });
+
     testWidgets('Leaves out an empty home address', (WidgetTester tester) async {
       when(mockCRMRepository.getContactById('c-1')).thenAnswer(
         (_) async => Contact(id: 'c-1', firstName: 'Marco', lastName: 'Rossi', customFields: {'homeAddress': ''}),

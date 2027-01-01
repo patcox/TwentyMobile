@@ -356,5 +356,6 @@
   "noNamedFound": "Nessun risultato: {name}",
   "nameLabel": "Nome",
   "mailingAddress": "Indirizzo",
-  "peopleCount": "{count, plural, =1{1 persona} other{{count} persone}}"
+  "peopleCount": "{count, plural, =1{1 persona} other{{count} persone}}",
+  "clearValue": "Cancella"
 }

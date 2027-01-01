@@ -511,5 +511,6 @@
         "type": "int"
       }
     }
-  }
+  },
+  "clearValue": "Clear"
 }

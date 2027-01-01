@@ -25,6 +25,13 @@ class SavedList {
 
   String get id => view.id;
 
+  /// The field whose options are the columns of a board.
+  FieldMetadata? get boardField => view.boardFieldId == null
+      ? null
+      : filterableFields(
+          object,
+        ).where((f) => f.id == view.boardFieldId).firstOrNull;
+
   /// Twenty names the built-in view with a template ("All {objectLabelPlural}").
   String get name => view.isIndex
       ? (object.labelPlural ?? object.namePlural)
@@ -80,7 +87,10 @@ List<SavedList> resolveSavedLists(
       SavedList(
         view: view,
         object: object,
-        columns: [for (final id in view.fieldIds) ?fields[id]],
+        columns: [
+          // Needed to know which column a record is in.
+          for (final id in {?view.boardFieldId, ...view.fieldIds}) ?fields[id],
+        ],
       ),
     );
   }

@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pocketcrm/core/di/saved_view_providers.dart';
-import 'package:pocketcrm/core/localization/l10n_extension.dart';
 import 'package:pocketcrm/core/utils/color_utils.dart';
 import 'package:pocketcrm/domain/models/metadata/field_metadata.dart';
+import 'package:pocketcrm/presentation/shared/edit_field.dart';
 
-/// A scrolling row of chips, one per field the list can be narrowed by.
+/// A scrolling row of chips, one per field the list can be narrowed by. A board
+/// starts with one per column, so switching column takes a single tap.
 class OptionFilterBar extends ConsumerWidget {
   final SavedList list;
 
@@ -17,15 +18,32 @@ class OptionFilterBar extends ConsumerWidget {
     final fields = filterableFields(list.object);
     if (fields.isEmpty) return const SizedBox.shrink();
     final selected = ref.watch(optionFiltersProvider(list.id));
+    final board = list.boardField;
 
     return ListChipRow(
       children: [
+        if (board != null)
+          for (final option in board.options.where((o) => o.isActive).toList()
+            ..sort((a, b) => a.position.compareTo(b.position)))
+            ChoiceChip(
+              label: Text(option.label.isEmpty ? option.value : option.label),
+              selected: selected[board.name]?.contains(option.value) ?? false,
+              showCheckmark: false,
+              visualDensity: VisualDensity.compact,
+              onSelected: (on) =>
+                  ref.read(optionFiltersProvider(list.id).notifier).state = {
+                    for (final entry in selected.entries)
+                      if (entry.key != board.name) entry.key: entry.value,
+                    if (on) board.name: {option.value},
+                  },
+            ),
         for (final field in fields)
-          _FilterChip(
-            field: field,
-            selected: selected[field.name] ?? const {},
-            onPressed: () => pickOptions(context, ref, list, field),
-          ),
+          if (field.id != board?.id)
+            _FilterChip(
+              field: field,
+              selected: selected[field.name] ?? const {},
+              onPressed: () => pickOptions(context, ref, list, field),
+            ),
       ],
     );
   }
@@ -151,64 +169,13 @@ Future<bool> pickOptions(
   FieldMetadata field,
 ) async {
   final notifier = ref.read(optionFiltersProvider(list.id).notifier);
-  final options = field.options.where((o) => o.isActive).toList()
-    ..sort((a, b) => a.position.compareTo(b.position));
-  var chosen = {...?notifier.state[field.name]};
-
   // Dragging the sheet away or tapping outside leaves the filter as it was.
-  final applied = await showModalBottomSheet<bool>(
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (context) => StatefulBuilder(
-      builder: (context, setSheetState) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 8, 4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        field.label ?? field.name,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                    ),
-                    if (chosen.isNotEmpty)
-                      TextButton(
-                        onPressed: () => setSheetState(() => chosen = {}),
-                        child: Text(context.l10n.clearFilters),
-                      ),
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(true),
-                      child: Text(context.l10n.done),
-                    ),
-                  ],
-                ),
-              ),
-              for (final option in options)
-                CheckboxListTile(
-                  value: chosen.contains(option.value),
-                  title: Text(
-                    option.label.isEmpty ? option.value : option.label,
-                  ),
-                  onChanged: (on) => setSheetState(() {
-                    on == true
-                        ? chosen.add(option.value)
-                        : chosen.remove(option.value);
-                  }),
-                ),
-              const SizedBox(height: 12),
-            ],
-          ),
-        ),
-      ),
-    ),
+  final chosen = await pickOptionSet(
+    context,
+    field,
+    notifier.state[field.name] ?? const {},
   );
-  if (applied != true) return false;
+  if (chosen == null) return false;
 
   notifier.state = {
     for (final entry in notifier.state.entries)

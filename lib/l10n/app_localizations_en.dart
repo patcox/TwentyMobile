@@ -1154,6 +1154,9 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get clearValue => 'Clear';
 }
 
 /// The translations for English, as used in the United Kingdom (`en_GB`).
@@ -2306,4 +2309,7 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
     );
     return '$_temp0';
   }
+
+  @override
+  String get clearValue => 'Clear';
 }

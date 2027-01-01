@@ -356,5 +356,6 @@
   "noNamedFound": "कोई {name} नहीं मिला",
   "nameLabel": "नाम",
   "mailingAddress": "पता",
-  "peopleCount": "{count, plural, other{{count} लोग}}"
+  "peopleCount": "{count, plural, other{{count} लोग}}",
+  "clearValue": "साफ़ करें"
 }

@@ -15,6 +15,7 @@ import 'package:pocketcrm/domain/models/company.dart';
 import 'package:pocketcrm/domain/models/metadata/field_metadata.dart';
 import 'package:pocketcrm/domain/models/metadata/object_metadata.dart';
 import 'package:pocketcrm/presentation/shared/address_tile.dart';
+import 'package:pocketcrm/presentation/shared/edit_field.dart';
 import 'package:pocketcrm/presentation/companies/companies_screen.dart';
 import 'package:pocketcrm/presentation/contact_detail/voice_note_sheet.dart';
 import 'package:pocketcrm/presentation/opportunities/opportunities_screen.dart';
@@ -33,7 +34,6 @@ import 'package:pocketcrm/presentation/tasks/tasks_screen.dart';
 import 'package:pocketcrm/presentation/workflows/workflow_action_button.dart';
 import 'package:pocketcrm/presentation/workflows/workflow_bottom_sheet.dart';
 import 'package:pocketcrm/shared/widgets/constrained_content.dart';
-import 'package:pocketcrm/shared/widgets/custom_field_edit_dialog.dart';
 import 'package:pocketcrm/shared/widgets/task_card.dart';
 
 class CompanyDetailScreen extends ConsumerStatefulWidget {
@@ -507,26 +507,21 @@ class _CompanyDetailScreenState extends ConsumerState<CompanyDetailScreen> {
                                 )
                               : Text(text ?? '—'),
                           subtitle: Text(field.label ?? field.name),
-                          onTap: field.isReadOnly ? null : () {
-                            showDialog(
-                              context: context,
-                              builder: (context) => CustomFieldEditDialog(
-                                entityId: company.id,
-                                entityType: 'company',
-                                fieldName: field.name,
-                                initialValue: value,
-                                metadata: field,
-                                onSave: (updatedFields) async {
-                                  await ref
+                          onTap: !canEditField(field)
+                              ? null
+                              : () => editField(
+                                  context,
+                                  entityId: company.id,
+                                  entityType: 'company',
+                                  field: field,
+                                  value: value,
+                                  onSave: (updated) => ref
                                       .read(companiesProvider.notifier)
                                       .updateCompany(
                                         company.id,
-                                        customFields: updatedFields,
-                                      );
-                                },
-                              ),
-                            );
-                          },
+                                        customFields: updated,
+                                      ),
+                                ),
                         );
                       }),
                     ],

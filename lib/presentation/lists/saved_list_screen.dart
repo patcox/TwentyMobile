@@ -4,10 +4,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pocketcrm/core/di/navigation_prefs_provider.dart';
+import 'package:pocketcrm/core/di/providers.dart';
 import 'package:pocketcrm/core/di/saved_view_providers.dart';
 import 'package:pocketcrm/core/localization/l10n_extension.dart';
 import 'package:pocketcrm/domain/models/dynamic_record.dart';
+import 'package:pocketcrm/domain/models/metadata/field_metadata.dart';
 import 'package:pocketcrm/presentation/lists/option_filter_bar.dart';
+import 'package:pocketcrm/presentation/shared/edit_field.dart';
 import 'package:pocketcrm/presentation/shared/empty_state_widget.dart';
 import 'package:pocketcrm/presentation/shared/error_state_widget.dart';
 import 'package:pocketcrm/presentation/shared/field_value_format.dart';
@@ -64,6 +67,27 @@ class _SavedListScreenState extends ConsumerState<SavedListScreen> {
     // An edit made on the record's page can change its place in the list.
     if (mounted) unawaited(_records.refresh());
   }
+
+  /// Moves a record to another column of a board.
+  Future<void> _move(DynamicRecord record, FieldMetadata field) => editField(
+    context,
+    entityId: record.id,
+    entityType: record.objectType,
+    field: field,
+    value: record.data[field.name],
+    onSave: (updated) async {
+      if (record.objectType == 'person') {
+        await ref
+            .read(contactsProvider.notifier)
+            .updateContact(record.id, customFields: updated);
+      } else {
+        await ref
+            .read(companiesProvider.notifier)
+            .updateCompany(record.id, customFields: updated);
+      }
+      if (mounted) await _records.refresh();
+    },
+  );
 
   Future<void> _togglePin(String pinId) async {
     HapticFeedback.lightImpact();
@@ -192,6 +216,11 @@ class _SavedListScreenState extends ConsumerState<SavedListScreen> {
     final theme = Theme.of(context);
     final locale = Localizations.localeOf(context).toString();
     final isPerson = list?.object.nameSingular == 'person';
+    final board = list?.boardField;
+    final canMove =
+        board != null &&
+        canEditField(board) &&
+        (isPerson || list?.object.nameSingular == 'company');
     return ListView.separated(
       controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
@@ -249,13 +278,21 @@ class _SavedListScreenState extends ConsumerState<SavedListScreen> {
                       ],
                     ),
                   ),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    size: 20,
-                    color: theme.colorScheme.onSurfaceVariant.withValues(
-                      alpha: 0.45,
+                  if (canMove)
+                    IconButton(
+                      icon: const Icon(Icons.swap_horiz_rounded, size: 20),
+                      tooltip: board.label ?? board.name,
+                      color: theme.colorScheme.primary,
+                      onPressed: () => _move(record, board),
+                    )
+                  else
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: theme.colorScheme.onSurfaceVariant.withValues(
+                        alpha: 0.45,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
