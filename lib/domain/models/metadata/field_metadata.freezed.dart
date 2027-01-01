@@ -27,6 +27,10 @@ mixin _$FieldMetadata {
   String? get label => throw _privateConstructorUsedError;
   bool get isActive => throw _privateConstructorUsedError;
   bool get isCustom => throw _privateConstructorUsedError;
+
+  /// Computed by Twenty, which refuses any value written to it.
+  @JsonKey(name: 'isUIReadOnly')
+  bool get isReadOnly => throw _privateConstructorUsedError;
   @JsonKey(fromJson: FieldOption.listFromJson, toJson: FieldOption.listToJson)
   List<FieldOption> get options => throw _privateConstructorUsedError;
 
@@ -54,6 +58,7 @@ abstract class $FieldMetadataCopyWith<$Res> {
     String? label,
     bool isActive,
     bool isCustom,
+    @JsonKey(name: 'isUIReadOnly') bool isReadOnly,
     @JsonKey(fromJson: FieldOption.listFromJson, toJson: FieldOption.listToJson)
     List<FieldOption> options,
   });
@@ -80,6 +85,7 @@ class _$FieldMetadataCopyWithImpl<$Res, $Val extends FieldMetadata>
     Object? label = freezed,
     Object? isActive = null,
     Object? isCustom = null,
+    Object? isReadOnly = null,
     Object? options = null,
   }) {
     return _then(
@@ -108,6 +114,10 @@ class _$FieldMetadataCopyWithImpl<$Res, $Val extends FieldMetadata>
                 ? _value.isCustom
                 : isCustom // ignore: cast_nullable_to_non_nullable
                       as bool,
+            isReadOnly: null == isReadOnly
+                ? _value.isReadOnly
+                : isReadOnly // ignore: cast_nullable_to_non_nullable
+                      as bool,
             options: null == options
                 ? _value.options
                 : options // ignore: cast_nullable_to_non_nullable
@@ -134,6 +144,7 @@ abstract class _$$FieldMetadataImplCopyWith<$Res>
     String? label,
     bool isActive,
     bool isCustom,
+    @JsonKey(name: 'isUIReadOnly') bool isReadOnly,
     @JsonKey(fromJson: FieldOption.listFromJson, toJson: FieldOption.listToJson)
     List<FieldOption> options,
   });
@@ -159,6 +170,7 @@ class __$$FieldMetadataImplCopyWithImpl<$Res>
     Object? label = freezed,
     Object? isActive = null,
     Object? isCustom = null,
+    Object? isReadOnly = null,
     Object? options = null,
   }) {
     return _then(
@@ -187,6 +199,10 @@ class __$$FieldMetadataImplCopyWithImpl<$Res>
             ? _value.isCustom
             : isCustom // ignore: cast_nullable_to_non_nullable
                   as bool,
+        isReadOnly: null == isReadOnly
+            ? _value.isReadOnly
+            : isReadOnly // ignore: cast_nullable_to_non_nullable
+                  as bool,
         options: null == options
             ? _value._options
             : options // ignore: cast_nullable_to_non_nullable
@@ -206,6 +222,7 @@ class _$FieldMetadataImpl implements _FieldMetadata {
     this.label,
     this.isActive = true,
     this.isCustom = false,
+    @JsonKey(name: 'isUIReadOnly') this.isReadOnly = false,
     @JsonKey(fromJson: FieldOption.listFromJson, toJson: FieldOption.listToJson)
     final List<FieldOption> options = const [],
   }) : _options = options;
@@ -227,6 +244,11 @@ class _$FieldMetadataImpl implements _FieldMetadata {
   @override
   @JsonKey()
   final bool isCustom;
+
+  /// Computed by Twenty, which refuses any value written to it.
+  @override
+  @JsonKey(name: 'isUIReadOnly')
+  final bool isReadOnly;
   final List<FieldOption> _options;
   @override
   @JsonKey(fromJson: FieldOption.listFromJson, toJson: FieldOption.listToJson)
@@ -238,7 +260,7 @@ class _$FieldMetadataImpl implements _FieldMetadata {
 
   @override
   String toString() {
-    return 'FieldMetadata(id: $id, name: $name, type: $type, label: $label, isActive: $isActive, isCustom: $isCustom, options: $options)';
+    return 'FieldMetadata(id: $id, name: $name, type: $type, label: $label, isActive: $isActive, isCustom: $isCustom, isReadOnly: $isReadOnly, options: $options)';
   }
 
   @override
@@ -254,6 +276,8 @@ class _$FieldMetadataImpl implements _FieldMetadata {
                 other.isActive == isActive) &&
             (identical(other.isCustom, isCustom) ||
                 other.isCustom == isCustom) &&
+            (identical(other.isReadOnly, isReadOnly) ||
+                other.isReadOnly == isReadOnly) &&
             const DeepCollectionEquality().equals(other._options, _options));
   }
 
@@ -267,6 +291,7 @@ class _$FieldMetadataImpl implements _FieldMetadata {
     label,
     isActive,
     isCustom,
+    isReadOnly,
     const DeepCollectionEquality().hash(_options),
   );
 
@@ -292,6 +317,7 @@ abstract class _FieldMetadata implements FieldMetadata {
     final String? label,
     final bool isActive,
     final bool isCustom,
+    @JsonKey(name: 'isUIReadOnly') final bool isReadOnly,
     @JsonKey(fromJson: FieldOption.listFromJson, toJson: FieldOption.listToJson)
     final List<FieldOption> options,
   }) = _$FieldMetadataImpl;
@@ -311,6 +337,11 @@ abstract class _FieldMetadata implements FieldMetadata {
   bool get isActive;
   @override
   bool get isCustom;
+
+  /// Computed by Twenty, which refuses any value written to it.
+  @override
+  @JsonKey(name: 'isUIReadOnly')
+  bool get isReadOnly;
   @override
   @JsonKey(fromJson: FieldOption.listFromJson, toJson: FieldOption.listToJson)
   List<FieldOption> get options;

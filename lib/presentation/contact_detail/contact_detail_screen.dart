@@ -17,6 +17,7 @@ import 'package:pocketcrm/domain/models/contact.dart';
 import 'package:pocketcrm/domain/models/metadata/field_metadata.dart';
 import 'package:pocketcrm/domain/models/metadata/object_metadata.dart';
 import 'package:pocketcrm/domain/services/contact_share_service.dart';
+import 'package:pocketcrm/presentation/shared/address_tile.dart';
 import 'package:pocketcrm/presentation/contact_detail/voice_note_sheet.dart';
 import 'package:pocketcrm/presentation/contacts/edit_contact_sheet.dart';
 import 'package:pocketcrm/presentation/opportunities/opportunities_screen.dart';
@@ -379,6 +380,9 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
     final theme = Theme.of(context);
     final fullName = '${contact.firstName} ${contact.lastName}'.trim();
 
+    // A person has no address of their own: Twenty reads the household's.
+    final homeAddress = '${contact.customFields['homeAddress'] ?? ''}'.trim();
+
     final metadataAsync = ref.watch(workspaceMetadataProvider);
     List<FieldMetadata> personFields = [];
     ObjectMetadata? personMetadata;
@@ -392,6 +396,8 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
           'createdAt', 'updatedAt', 'deletedAt', 'createdBy', 'updatedBy',
           'intro', 'jobTitle', 'linkedinLink', 'xLink', 'position',
           'workLocation', 'performanceRating', 'searchVector', 'city',
+          // Shown with the email and phone.
+          'homeAddress',
         };
         const excludedFieldTypes = {
           'RELATION', 'RICH_TEXT', 'LINKS', 'PHONES', 'EMAILS', 'ADDRESS',
@@ -622,6 +628,18 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
                             }
                           : null,
                     ),
+                    if (homeAddress.isNotEmpty) ...[
+                      const Divider(height: 1),
+                      AddressTile(
+                        address: homeAddress,
+                        label:
+                            personMetadata?.fields
+                                .where((f) => f.name == 'homeAddress')
+                                .firstOrNull
+                                ?.label ??
+                            l10n.mailingAddress,
+                      ),
+                    ],
                     if (personFieldNames.isNotEmpty) ...[
                       const Divider(height: 1),
                       ListTile(
@@ -669,7 +687,7 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
                                 )
                               : Text(text ?? '—'),
                           subtitle: Text(field.label ?? field.name),
-                          onTap: () {
+                          onTap: field.isReadOnly ? null : () {
                             showDialog(
                               context: context,
                               builder: (context) => CustomFieldEditDialog(

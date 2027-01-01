@@ -3,7 +3,11 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
+import 'package:pocketcrm/core/di/metadata_provider.dart';
 import 'package:pocketcrm/core/di/providers.dart';
+import 'package:pocketcrm/domain/models/metadata/object_metadata.dart';
+import 'package:pocketcrm/presentation/shared/address_tile.dart';
+import 'package:pocketcrm/shared/widgets/custom_field_edit_dialog.dart';
 import 'package:pocketcrm/domain/models/contact.dart';
 import 'package:pocketcrm/l10n/app_localizations.dart';
 import 'package:pocketcrm/presentation/contact_detail/contact_detail_screen.dart';
@@ -13,6 +17,14 @@ import 'package:pocketcrm/presentation/shared/error_state_widget.dart';
 import '../core/di/providers_test.mocks.dart';
 import '../data/connectors/twenty_connector_test.mocks.dart';
 
+class _FakeMetadata extends WorkspaceMetadata {
+  _FakeMetadata(this.objects);
+  final List<ObjectMetadata> objects;
+
+  @override
+  Future<List<ObjectMetadata>> build() async => objects;
+}
+
 void main() {
   group('ContactDetailScreen Tests', () {
     late MockCRMRepository mockCRMRepository;
@@ -21,10 +33,12 @@ void main() {
       mockCRMRepository = MockCRMRepository();
     });
 
-    Widget createWidgetUnderTest(String contactId) {
+    Widget createWidgetUnderTest(String contactId, {List<ObjectMetadata>? metadata}) {
       return ProviderScope(
         overrides: [
           crmRepositoryProvider.overrideWith((ref) => Future.value(mockCRMRepository)),
+          if (metadata != null)
+            workspaceMetadataProvider.overrideWith(() => _FakeMetadata(metadata)),
           // The custom-field section reads the stored field choice (see edit_fields_sheet.dart).
           storageServiceProvider.overrideWithValue(MockStorageService()),
         ],
@@ -78,6 +92,72 @@ void main() {
       expect(find.text('Acme Corp'), findsOneWidget);
       expect(find.text('marco.rossi@example.com'), findsOneWidget);
       expect(find.text('+39 02 1234567'), findsOneWidget);
+    });
+
+    testWidgets('Shows the home address, and edits only what Twenty accepts', (WidgetTester tester) async {
+      when(mockCRMRepository.getContactById('c-1')).thenAnswer(
+        (_) async => Contact(
+          id: 'c-1',
+          firstName: 'Marco',
+          lastName: 'Rossi',
+          customFields: {
+            'homeAddress': '1 Example St, Sampleton, TX 00000',
+            'turningAge': 41,
+            'nickname': 'Mac',
+          },
+        ),
+      );
+      when(mockCRMRepository.getNotesByContact('c-1')).thenAnswer((_) async => []);
+      when(mockCRMRepository.getManualWorkflows(objectType: 'person')).thenAnswer((_) async => []);
+
+      await tester.pumpWidget(createWidgetUnderTest('c-1', metadata: [
+        ObjectMetadata.fromJson({
+          'id': 'o',
+          'nameSingular': 'person',
+          'namePlural': 'people',
+          'fields': [
+            {'id': '1', 'name': 'homeAddress', 'label': 'Home address', 'type': 'TEXT', 'isUIReadOnly': true},
+            {'id': '2', 'name': 'turningAge', 'label': 'Turning', 'type': 'NUMBER', 'isUIReadOnly': true},
+            {'id': '3', 'name': 'nickname', 'label': 'Nickname', 'type': 'TEXT', 'isUIReadOnly': false},
+          ],
+        }),
+      ]));
+      await tester.pumpAndSettle();
+
+      // Once, as an address, and not again among the custom fields.
+      expect(find.text('Home address'), findsOneWidget);
+      expect(find.widgetWithText(AddressTile, '1 Example St, Sampleton, TX 00000'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Turning'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Turning'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CustomFieldEditDialog), findsNothing);
+
+      await tester.ensureVisible(find.text('Nickname'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nickname'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CustomFieldEditDialog), findsOneWidget);
+    });
+
+    testWidgets('Leaves out an empty home address', (WidgetTester tester) async {
+      when(mockCRMRepository.getContactById('c-1')).thenAnswer(
+        (_) async => Contact(id: 'c-1', firstName: 'Marco', lastName: 'Rossi', customFields: {'homeAddress': ''}),
+      );
+      when(mockCRMRepository.getNotesByContact('c-1')).thenAnswer((_) async => []);
+      when(mockCRMRepository.getManualWorkflows(objectType: 'person')).thenAnswer((_) async => []);
+
+      await tester.pumpWidget(createWidgetUnderTest('c-1'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AddressTile), findsNothing);
+    });
+
+    test('Maps gets an address on several lines as one search', () {
+      expect(
+        AddressTile.mapsUri('1 Example St\nSampleton, TX').queryParameters['q'],
+        '1 Example St, Sampleton, TX',
+      );
     });
 
     testWidgets('Header stays in place when switching tabs', (WidgetTester tester) async {

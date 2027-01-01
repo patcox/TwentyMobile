@@ -14,6 +14,7 @@ _$FieldMetadataImpl _$$FieldMetadataImplFromJson(Map<String, dynamic> json) =>
       label: json['label'] as String?,
       isActive: json['isActive'] as bool? ?? true,
       isCustom: json['isCustom'] as bool? ?? false,
+      isReadOnly: json['isUIReadOnly'] as bool? ?? false,
       options: json['options'] == null
           ? const []
           : FieldOption.listFromJson(json['options']),
@@ -27,5 +28,6 @@ Map<String, dynamic> _$$FieldMetadataImplToJson(_$FieldMetadataImpl instance) =>
       'label': instance.label,
       'isActive': instance.isActive,
       'isCustom': instance.isCustom,
+      'isUIReadOnly': instance.isReadOnly,
       'options': FieldOption.listToJson(instance.options),
     };

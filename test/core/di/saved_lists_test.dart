@@ -133,6 +133,29 @@ void main() {
       );
     });
 
+    test('works on households too', () {
+      final household = ObjectMetadata(
+        id: 'o-company',
+        nameSingular: 'company',
+        namePlural: 'companies',
+        fields: [tags],
+      );
+      expect(
+        buildOptionFilter(household, {
+          'tags': {'CLUB'},
+        }),
+        {
+          'and': [
+            {
+              'tags': {
+                'containsAny': ['CLUB'],
+              },
+            },
+          ],
+        },
+      );
+    });
+
     test('is null when nothing is ticked', () {
       expect(buildOptionFilter(person, {'circle': {}}), isNull);
     });

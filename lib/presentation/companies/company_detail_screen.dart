@@ -14,6 +14,7 @@ import 'package:pocketcrm/core/utils/platform_utils.dart';
 import 'package:pocketcrm/domain/models/company.dart';
 import 'package:pocketcrm/domain/models/metadata/field_metadata.dart';
 import 'package:pocketcrm/domain/models/metadata/object_metadata.dart';
+import 'package:pocketcrm/presentation/shared/address_tile.dart';
 import 'package:pocketcrm/presentation/companies/companies_screen.dart';
 import 'package:pocketcrm/presentation/contact_detail/voice_note_sheet.dart';
 import 'package:pocketcrm/presentation/opportunities/opportunities_screen.dart';
@@ -443,26 +444,14 @@ class _CompanyDetailScreenState extends ConsumerState<CompanyDetailScreen> {
                         subtitle: Text(l10n.employees),
                       ),
                     if (company.address case final address?)
-                      ListTile(
-                        leading: const Icon(
-                          Icons.location_on_outlined,
-                          size: 20,
-                        ),
-                        title: Text(address),
-                        subtitle: Text(
-                          companyMetadata?.fields
-                                  .where((f) => f.name == 'address')
-                                  .firstOrNull
-                                  ?.label ??
-                              l10n.mailingAddress,
-                        ),
-                        onTap: () {
-                          Clipboard.setData(ClipboardData(text: address));
-                          SnackbarHelper.showInfo(
-                            context,
-                            l10n.copiedToClipboard,
-                          );
-                        },
+                      AddressTile(
+                        address: address,
+                        label:
+                            companyMetadata?.fields
+                                .where((f) => f.name == 'address')
+                                .firstOrNull
+                                ?.label ??
+                            l10n.mailingAddress,
                       ),
                     if (company.industry == null &&
                         company.address == null &&
@@ -518,7 +507,7 @@ class _CompanyDetailScreenState extends ConsumerState<CompanyDetailScreen> {
                                 )
                               : Text(text ?? '—'),
                           subtitle: Text(field.label ?? field.name),
-                          onTap: () {
+                          onTap: field.isReadOnly ? null : () {
                             showDialog(
                               context: context,
                               builder: (context) => CustomFieldEditDialog(
