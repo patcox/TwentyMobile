@@ -1,11 +1,11 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pocketcrm/core/di/providers.dart';
 import 'package:pocketcrm/domain/models/contact.dart';
 import 'package:pocketcrm/presentation/shared/skeleton_loading.dart';
-import 'package:pocketcrm/core/utils/color_utils.dart';
+import 'package:pocketcrm/core/utils/phone_format.dart';
+import 'package:pocketcrm/presentation/shared/twenty_ui.dart';
 
 enum LinkedContactType { company, task }
 
@@ -14,11 +14,20 @@ class LinkedContactsWidget extends ConsumerWidget {
   final LinkedContactType type;
   final bool isCompact;
 
+  /// People that came with the record itself. In a list this avoids one
+  /// request per row, which runs into Twenty's rate limit while scrolling.
+  final List<Contact>? preloaded;
+
+  /// How many people are linked in all, when [preloaded] holds only the first.
+  final int? total;
+
   const LinkedContactsWidget({
     super.key,
     required this.entityId,
     required this.type,
     this.isCompact = false,
+    this.preloaded,
+    this.total,
   });
 
   @override
@@ -26,6 +35,9 @@ class LinkedContactsWidget extends ConsumerWidget {
     final AsyncValue<List<Contact>> contactsAsync;
 
     switch (type) {
+      case _ when preloaded != null:
+        contactsAsync = AsyncValue.data(preloaded!);
+        break;
       case LinkedContactType.company:
         contactsAsync = ref.watch(companyContactsProvider(entityId));
         break;
@@ -56,30 +68,15 @@ class LinkedContactsWidget extends ConsumerWidget {
               runSpacing: 4,
               children: [
                 ...contacts.take(3).map<Widget>((contact) {
-                  final bgColor = ColorUtils.avatarColor(contact.firstName);
                   return GestureDetector(
                     onTap: () => context.push('/contacts/${contact.id}'),
                     child: Chip(
                       padding: EdgeInsets.zero,
                     visualDensity: VisualDensity.compact,
-                    avatar: CircleAvatar(
-                      radius: 12,
-                      backgroundColor: bgColor.withValues(alpha: 0.2),
-                      backgroundImage: contact.avatarUrl != null
-                          ? CachedNetworkImageProvider(contact.avatarUrl!)
-                          : null,
-                      child: contact.avatarUrl == null
-                          ? Text(
-                              contact.firstName.isNotEmpty
-                                  ? contact.firstName[0].toUpperCase()
-                                  : '?',
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: bgColor,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            )
-                          : null,
+                    avatar: TwentyAvatar(
+                      label: contact.firstName,
+                      imageUrl: contact.avatarUrl,
+                      size: 24,
                     ),
                     label: Text(
                         '${contact.firstName} ${contact.lastName}',
@@ -88,12 +85,12 @@ class LinkedContactsWidget extends ConsumerWidget {
                     ),
                   );
                 }),
-                if (contacts.length > 3)
+                if ((total ?? contacts.length) > 3)
                   Chip(
                     padding: EdgeInsets.zero,
                     visualDensity: VisualDensity.compact,
                     label: Text(
-                      '+${contacts.length - 3} others',
+                      '+${(total ?? contacts.length) - 3} others',
                       style: TextStyle(
                         fontSize: 12,
                         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
@@ -127,33 +124,20 @@ class LinkedContactsWidget extends ConsumerWidget {
                     horizontal: 16,
                     vertical: 4,
                   ),
-                  leading: CircleAvatar(
-                    backgroundColor: Theme.of(
-                      context,
-                    ).colorScheme.primaryContainer,
-                    backgroundImage: contact.avatarUrl != null
-                        ? CachedNetworkImageProvider(contact.avatarUrl!)
-                        : null,
-                    child: contact.avatarUrl == null
-                        ? Text(
-                            contact.firstName.isNotEmpty
-                                ? contact.firstName[0].toUpperCase()
-                                : '?',
-                            style: TextStyle(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onPrimaryContainer,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          )
-                        : null,
+                  leading: TwentyAvatar(
+                    label: '${contact.firstName} ${contact.lastName}',
+                    imageUrl: contact.avatarUrl,
+                    size: 40,
                   ),
                   title: Text(
                     '${contact.firstName} ${contact.lastName}',
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
-                    contact.email ?? contact.phone ?? 'No details',
+                    contact.email ??
+                        (contact.phone == null
+                            ? 'No details'
+                            : formatPhone(contact.phone!)),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

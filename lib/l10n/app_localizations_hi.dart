@@ -1081,4 +1081,81 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get scanPartialSave =>
       'संपर्क जोड़ा गया, लेकिन कंपनी या पद सहेजा नहीं जा सका';
+
+  @override
+  String get lists => 'सूचियाँ';
+
+  @override
+  String searchNamed(String name) {
+    return '$name खोजें...';
+  }
+
+  @override
+  String addNamed(String name) {
+    return '$name जोड़ें';
+  }
+
+  @override
+  String newNamed(String name) {
+    return 'नया $name';
+  }
+
+  @override
+  String editNamed(String name) {
+    return '$name संपादित करें';
+  }
+
+  @override
+  String deleteNamed(String name) {
+    return '$name हटाएं';
+  }
+
+  @override
+  String selectNamed(String name) {
+    return '$name चुनें';
+  }
+
+  @override
+  String saveNamed(String name) {
+    return '$name सहेजें';
+  }
+
+  @override
+  String namedCreated(String name) {
+    return '$name बनाया गया';
+  }
+
+  @override
+  String namedUpdated(String name) {
+    return '$name अपडेट किया गया';
+  }
+
+  @override
+  String namedDeleted(String name) {
+    return '$name हटाया गया';
+  }
+
+  @override
+  String noNamedFound(String name) {
+    return 'कोई $name नहीं मिला';
+  }
+
+  @override
+  String get nameLabel => 'नाम';
+
+  @override
+  String get mailingAddress => 'पता';
+
+  @override
+  String peopleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count लोग',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clearValue => 'साफ़ करें';
 }

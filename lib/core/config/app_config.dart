@@ -1,12 +1,12 @@
 class AppConfig {
-  static const String glitchtipDsn =
-      'https://ea9513cfee7b444f89c544908d31062c@app.glitchtip.com/21571';
+  /// Empty in this fork: the original app reports to its developer's GlitchTip.
+  static const String glitchtipDsn = String.fromEnvironment('GLITCHTIP_DSN');
 
-  /// Build with `--dart-define=ERROR_REPORTING=false` to compile error reporting
-  /// out entirely (self-hosted or privacy-sensitive deployments). The settings
-  /// toggle is then hidden.
+  /// Off in this fork, which also hides the settings toggle. To report to a
+  /// GlitchTip of your own, build with `--dart-define=ERROR_REPORTING=true` and
+  /// `--dart-define=GLITCHTIP_DSN=...`.
   static const bool errorReportingBuildEnabled =
-      bool.fromEnvironment('ERROR_REPORTING', defaultValue: true);
+      bool.fromEnvironment('ERROR_REPORTING', defaultValue: false);
 
   static const String errorReportingPrefKey = 'error_reporting_enabled';
 
@@ -45,11 +45,11 @@ class AppConfig {
   /// OAuth client IDs per Twenty CRM instance, so multi-user teams share a
   /// single application on Twenty CRM rather than creating duplicates.
   ///
-  /// Override at build time with
+  /// Empty in this fork, so the address of the Twenty server isn't sent to the
+  /// original developer. Override at build time with
   /// `--dart-define=OAUTH_REGISTRY_URL=https://your.domain/api/oauth-client`.
   static const String oauthRegistryUrl = String.fromEnvironment(
     'OAUTH_REGISTRY_URL',
-    defaultValue: 'https://twentymobilecrm.luciosoft.it/api/oauth-client',
   );
 
   // ---------------------------------------------------------------------------
@@ -59,7 +59,7 @@ class AppConfig {
 
   /// Public repository (source code, issues, feature requests).
   static const String githubRepoUrl =
-      'https://github.com/adlucio87/TwentyMobile';
+      'https://github.com/patcox/TwentyMobile';
 
   /// Issue tracker root. Append `/new?template=feature_request.yml` or
   /// `/new?template=bug_report.yml` to open one of the prefilled issue forms.

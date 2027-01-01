@@ -14,6 +14,9 @@ class FieldMetadata with _$FieldMetadata {
     String? label,
     @Default(true) bool isActive,
     @Default(false) bool isCustom,
+
+    /// Computed by Twenty, which refuses any value written to it.
+    @JsonKey(name: 'isUIReadOnly') @Default(false) bool isReadOnly,
     @JsonKey(fromJson: FieldOption.listFromJson, toJson: FieldOption.listToJson)
     @Default([])
     List<FieldOption> options,

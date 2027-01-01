@@ -93,6 +93,64 @@ class DynamicQueryBuilder {
     return fields.join('\n              ');
   }
 
+  /// Fields a saved list shows. Relations are limited to the company link:
+  /// the metadata doesn't say which other relations are a single record.
+  static String buildColumnSelection(List<FieldMetadata> columns) {
+    final selections = <String>{
+      'id',
+      for (final field in columns)
+        if (field.type.toUpperCase() != 'RELATION' || field.name == 'company')
+          ?_fieldToGraphql(field),
+      'createdAt',
+      'updatedAt',
+    };
+    return selections.join('\n              ');
+  }
+
+  /// Build the query behind a saved list. Twenty applies the filters and sorts
+  /// of the view itself; `filter` narrows the result further.
+  static String buildViewQuery(
+    ObjectMetadata metadata,
+    List<FieldMetadata> columns,
+  ) => buildViewSelectionQuery(metadata, buildColumnSelection(columns));
+
+  /// [buildViewQuery] with a hand-written field [selection].
+  static String buildViewSelectionQuery(
+    ObjectMetadata metadata,
+    String selection,
+  ) {
+    final singularCapitalized =
+        metadata.nameSingular[0].toUpperCase() +
+        metadata.nameSingular.substring(1);
+    return '''
+      query FindView$singularCapitalized(\$viewId: UUID!, \$filter: ${singularCapitalized}FilterInput, \$first: Int, \$after: String) {
+        ${metadata.namePlural}(viewId: \$viewId, filter: \$filter, first: \$first, after: \$after) {
+          totalCount
+          edges {
+            node {
+              $selection
+            }
+          }
+          pageInfo { hasNextPage endCursor }
+        }
+      }
+    ''';
+  }
+
+  /// Build a query that only counts the matching records.
+  static String buildCountQuery(ObjectMetadata metadata) {
+    final singularCapitalized =
+        metadata.nameSingular[0].toUpperCase() +
+        metadata.nameSingular.substring(1);
+    return '''
+      query Count$singularCapitalized(\$filter: ${singularCapitalized}FilterInput) {
+        ${metadata.namePlural}(filter: \$filter, first: 1) {
+          totalCount
+        }
+      }
+    ''';
+  }
+
   /// Build a list query with pagination and optional filter
   static String buildListQuery(
     ObjectMetadata metadata, {

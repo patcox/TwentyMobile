@@ -126,7 +126,9 @@ class _CustomFieldEditDialogState extends State<CustomFieldEditDialog> {
           );
           if (selected != null) {
             setState(() {
-              _currentValue = selected.toIso8601String();
+              final text = selected.toIso8601String();
+              // A DATE is a calendar day, with no time in it.
+              _currentValue = type == 'DATE' ? text.split('T').first : text;
             });
           }
         },

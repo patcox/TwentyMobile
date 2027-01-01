@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:pocketcrm/core/di/saved_view_providers.dart';
 import 'package:pocketcrm/core/di/dynamic_object_provider.dart';
 import 'package:pocketcrm/core/di/metadata_provider.dart';
 import 'package:pocketcrm/core/di/navigation_prefs_provider.dart';
@@ -28,6 +29,9 @@ class CustomObjectsScreen extends ConsumerWidget {
     final customObjectsAsync = ref.watch(availableCustomObjectsProvider);
     final allMeta = ref.watch(workspaceMetadataProvider).valueOrNull ?? const [];
     final pinnedIds = ref.watch(navigationPrefsProvider);
+    final lists = (ref.watch(savedListsProvider).valueOrNull ?? const [])
+        .where((l) => !l.view.isIndex)
+        .toList();
     final isFiltered = ref.watch(customObjectsFilterProvider);
 
     // Standard workspace items (always accessible here, highlighting unpinned ones first)
@@ -102,6 +106,40 @@ class CustomObjectsScreen extends ConsumerWidget {
                 );
               },
             ),
+
+            // ── Saved Lists Section ──
+            if (lists.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              Text(l10n.lists, style: theme.textTheme.labelLarge),
+              const SizedBox(height: 10),
+              Card(
+                margin: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (final list in lists)
+                      ListTile(
+                        dense: true,
+                        leading: Icon(
+                          ColorUtils.iconFromTwentyName(
+                            list.view.icon,
+                            outlined: true,
+                          ),
+                          size: 20,
+                        ),
+                        title: Text(list.name),
+                        subtitle: Text(
+                          list.object.labelPlural ?? list.object.namePlural,
+                        ),
+                        trailing: const Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                        ),
+                        onTap: () => context.push('/lists/${list.id}'),
+                      ),
+                  ],
+                ),
+              ),
+            ],
 
             const SizedBox(height: 24),
 

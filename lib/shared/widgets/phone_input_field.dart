@@ -1,7 +1,7 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pocketcrm/core/data/country_codes.dart';
+import 'package:pocketcrm/core/utils/phone_format.dart';
 
 class PhoneInputField extends StatefulWidget {
   final String? initialValue;
@@ -15,29 +15,27 @@ class PhoneInputField extends StatefulWidget {
     this.validator,
   });
 
+  /// Splits [phone] into a calling code and the rest. Numbers without a calling
+  /// code get the one of the phone's region.
   static (String, String) parseE164(String? phone) {
-    if (phone == null || phone.trim().isEmpty) return ('+39', '');
-    String p = phone.trim();
+    final fallback = defaultCountry().dialCode;
+    var p = phone?.trim() ?? '';
     if (p.startsWith('00')) {
       p = '+${p.substring(2)}';
     }
-    if (!p.startsWith('+')) {
-      final cleanLocal = p.replaceAll(RegExp(r'[^0-9\s\-]'), '').trim();
-      return ('+39', cleanLocal);
-    }
+    String clean(String text) =>
+        text.replaceAll(RegExp(r'[^0-9\s\-]'), '').trim();
+    if (!p.startsWith('+')) return (fallback, clean(p));
 
     for (var i = 4; i >= 2; i--) {
       if (p.length > i) {
         final prefix = p.substring(0, i);
         if (countryCodes.any((c) => c.dialCode == prefix)) {
-          final rest = p.substring(i).trim();
-          final cleanLocal = rest.replaceAll(RegExp(r'[^0-9\s\-]'), '').trim();
-          return (prefix, cleanLocal);
+          return (prefix, clean(p.substring(i)));
         }
       }
     }
-    final cleanLocal = p.replaceAll(RegExp(r'[^0-9\s\-]'), '').trim();
-    return ('+39', cleanLocal);
+    return (fallback, clean(p));
   }
 
   @override
@@ -47,63 +45,42 @@ class PhoneInputField extends StatefulWidget {
 class _PhoneInputFieldState extends State<PhoneInputField> {
   late CountryCode _selectedCountry;
   late final TextEditingController _controller;
+  String? _lastSent;
+
+  bool get _isUsStyle => _selectedCountry.dialCode == '+1';
 
   @override
   void initState() {
     super.initState();
-    final (dialCode, localNumber) = PhoneInputField.parseE164(widget.initialValue);
-
-    _controller = TextEditingController(text: localNumber);
-
-    if (widget.initialValue == null || widget.initialValue!.isEmpty) {
-      _selectedCountry = _getDefaultCountry();
-    } else {
-      _selectedCountry = countryCodes.firstWhere(
-        (c) => c.dialCode == dialCode,
-        orElse: () => _getDefaultCountry(),
-      );
-    }
-
+    final (country, text) = _read(widget.initialValue);
+    _selectedCountry = country;
+    _controller = TextEditingController(text: text);
     _controller.addListener(_updateValue);
   }
 
   @override
   void didUpdateWidget(PhoneInputField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.initialValue != oldWidget.initialValue) {
-      final (dialCode, localNumber) = PhoneInputField.parseE164(widget.initialValue);
-      final currentLocalClean = _controller.text.replaceAll(RegExp(r'[\s\-]'), '');
-      final newLocalClean = localNumber.replaceAll(RegExp(r'[\s\-]'), '');
-
-      if (currentLocalClean != newLocalClean) {
-        _controller.text = localNumber;
-      }
-
-      if (widget.initialValue != null && widget.initialValue!.isNotEmpty) {
-        final newCountry = countryCodes.firstWhere(
-          (c) => c.dialCode == dialCode,
-          orElse: () => _selectedCountry,
-        );
-        if (newCountry != _selectedCountry) {
-          setState(() {
-            _selectedCountry = newCountry;
-          });
-        }
-      }
+    final value = widget.initialValue ?? '';
+    // What was typed here comes back from the form; only a new number counts.
+    if (value == (oldWidget.initialValue ?? '') || value == (_lastSent ?? '')) {
+      return;
     }
+    final (country, text) = _read(value);
+    if (value.isNotEmpty) _selectedCountry = country;
+    _controller.text = text;
   }
 
-  CountryCode _getDefaultCountry() {
-    try {
-      final localeParts = Platform.localeName.split('_');
-      final countryCodeStr = localeParts.length > 1 ? localeParts[1] : null;
-
-      if (countryCodeStr != null) {
-        final match = countryCodes.where((c) => c.isoCode == countryCodeStr).toList();
-        if (match.isNotEmpty) return match.first;
-      }
-    } catch (_) {}
-    return countryCodes.firstWhere((c) => c.isoCode == 'IT');
+  (CountryCode, String) _read(String? value) {
+    final (dialCode, localNumber) = PhoneInputField.parseE164(value);
+    final preferred = defaultCountry();
+    final country = preferred.dialCode == dialCode
+        ? preferred
+        : countryCodes.firstWhere((c) => c.dialCode == dialCode);
+    return (
+      country,
+      dialCode == '+1' ? UsPhoneFormatter.format(localNumber) : localNumber,
+    );
   }
 
   @override
@@ -114,14 +91,18 @@ class _PhoneInputFieldState extends State<PhoneInputField> {
   }
 
   void _updateValue() {
-    final text = _controller.text;
-    if (text.isEmpty) {
-      widget.onChanged(null);
-    } else {
-      final cleanText = text.replaceAll(RegExp(r'[\s\-]'), '');
-      widget.onChanged('${_selectedCountry.dialCode}$cleanText');
-    }
+    final digits = _controller.text.replaceAll(RegExp(r'\D'), '');
+    _lastSent = digits.isEmpty ? null : '${_selectedCountry.dialCode}$digits';
+    widget.onChanged(_lastSent);
   }
+
+  InputDecoration _decoration(BorderRadius corners) => InputDecoration(
+    border: OutlineInputBorder(borderRadius: corners),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: corners,
+      borderSide: BorderSide(color: Theme.of(context).colorScheme.outline),
+    ),
+  );
 
   void _showCountryPicker() {
     showModalBottomSheet(
@@ -129,7 +110,13 @@ class _PhoneInputFieldState extends State<PhoneInputField> {
       isScrollControlled: true,
       builder: (context) => _CountryPickerSheet(
         onSelected: (country) {
+          final wasUsStyle = _isUsStyle;
           setState(() => _selectedCountry = country);
+          if (_isUsStyle) {
+            _controller.text = UsPhoneFormatter.format(_controller.text);
+          } else if (wasUsStyle) {
+            _controller.text = _controller.text.replaceAll(RegExp(r'\D'), '');
+          }
           _updateValue();
         },
       ),
@@ -138,34 +125,38 @@ class _PhoneInputFieldState extends State<PhoneInputField> {
 
   @override
   Widget build(BuildContext context) {
+    final textStyle = Theme.of(context).textTheme.bodyLarge;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        InkWell(
-          onTap: _showCountryPicker,
-          child: Container(
-            width: 110,
-            height: 56, // Standard TextFormField height typically
-            decoration: BoxDecoration(
-              border: Border.all(color: Theme.of(context).colorScheme.outline),
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(8),
-                bottomLeft: Radius.circular(8),
+        // Drawn as a text field, so both boxes always have the same height.
+        SizedBox(
+          width: 110,
+          child: InkWell(
+            onTap: _showCountryPicker,
+            child: InputDecorator(
+              decoration: _decoration(
+                const BorderRadius.horizontal(left: Radius.circular(8)),
+              ).copyWith(
+                contentPadding: const EdgeInsets.fromLTRB(10, 13, 6, 13),
               ),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    '${_selectedCountry.flag} ${_selectedCountry.dialCode}',
-                    style: const TextStyle(fontSize: 16),
-                    overflow: TextOverflow.ellipsis,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${_selectedCountry.flag} ${_selectedCountry.dialCode}',
+                      style: textStyle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ),
-                Icon(Icons.arrow_drop_down, color: Theme.of(context).colorScheme.onSurfaceVariant),
-              ],
+                  Icon(
+                    Icons.arrow_drop_down,
+                    size: 20,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -173,29 +164,30 @@ class _PhoneInputFieldState extends State<PhoneInputField> {
         Expanded(
           child: TextFormField(
             controller: _controller,
+            style: textStyle,
             keyboardType: TextInputType.phone,
             inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9\s\-]')),
+              if (_isUsStyle)
+                const UsPhoneFormatter()
+              else
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9\s\-]')),
             ],
-            decoration: InputDecoration(
-              hintText: '333 123 4567',
-              border: const OutlineInputBorder(
-                borderRadius: BorderRadius.only(
-                  topRight: Radius.circular(8),
-                  bottomRight: Radius.circular(8),
-                ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: const BorderRadius.only(
-                  topRight: Radius.circular(8),
-                  bottomRight: Radius.circular(8),
-                ),
-                borderSide: BorderSide(color: Theme.of(context).colorScheme.outline),
+            decoration: _decoration(
+              const BorderRadius.horizontal(right: Radius.circular(8)),
+            ).copyWith(
+              hintText: switch (_selectedCountry.dialCode) {
+                '+1' => '(650) 555-0100',
+                '+39' => '333 123 4567',
+                _ => null,
+              },
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 13,
               ),
             ),
             validator: (value) {
               if (value == null || value.isEmpty) return null;
-              final cleanValue = value.replaceAll(RegExp(r'[\s\-]'), '');
+              final cleanValue = value.replaceAll(RegExp(r'\D'), '');
               final fullNumber = '${_selectedCountry.dialCode}$cleanValue';
 
               if (!fullNumber.startsWith('+')) {

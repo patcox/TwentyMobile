@@ -6,6 +6,7 @@ import 'package:flutter_contacts/flutter_contacts.dart' as fc;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:pocketcrm/core/utils/phone_format.dart';
 import 'package:pocketcrm/core/di/dynamic_preferences_provider.dart';
 import 'package:pocketcrm/core/di/metadata_provider.dart';
 import 'package:pocketcrm/core/di/opportunity_providers.dart';
@@ -17,10 +18,13 @@ import 'package:pocketcrm/domain/models/contact.dart';
 import 'package:pocketcrm/domain/models/metadata/field_metadata.dart';
 import 'package:pocketcrm/domain/models/metadata/object_metadata.dart';
 import 'package:pocketcrm/domain/services/contact_share_service.dart';
+import 'package:pocketcrm/presentation/shared/address_tile.dart';
+import 'package:pocketcrm/presentation/shared/edit_field.dart';
 import 'package:pocketcrm/presentation/contact_detail/voice_note_sheet.dart';
 import 'package:pocketcrm/presentation/contacts/edit_contact_sheet.dart';
 import 'package:pocketcrm/presentation/opportunities/opportunities_screen.dart';
 import 'package:pocketcrm/presentation/opportunities/opportunity_stage_picker.dart';
+import 'package:pocketcrm/presentation/shared/field_value_format.dart';
 import 'package:pocketcrm/presentation/shared/dialog_helper.dart';
 import 'package:pocketcrm/presentation/shared/edit_fields_sheet.dart';
 import 'package:pocketcrm/presentation/shared/empty_state_widget.dart';
@@ -33,7 +37,6 @@ import 'package:pocketcrm/presentation/tasks/tasks_screen.dart';
 import 'package:pocketcrm/presentation/workflows/workflow_action_button.dart';
 import 'package:pocketcrm/presentation/workflows/workflow_bottom_sheet.dart';
 import 'package:pocketcrm/shared/widgets/constrained_content.dart';
-import 'package:pocketcrm/shared/widgets/custom_field_edit_dialog.dart';
 import 'package:pocketcrm/shared/widgets/task_card.dart';
 
 class ContactDetailScreen extends ConsumerStatefulWidget {
@@ -378,6 +381,9 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
     final theme = Theme.of(context);
     final fullName = '${contact.firstName} ${contact.lastName}'.trim();
 
+    // A person has no address of their own: Twenty reads the household's.
+    final homeAddress = '${contact.customFields['homeAddress'] ?? ''}'.trim();
+
     final metadataAsync = ref.watch(workspaceMetadataProvider);
     List<FieldMetadata> personFields = [];
     ObjectMetadata? personMetadata;
@@ -391,6 +397,8 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
           'createdAt', 'updatedAt', 'deletedAt', 'createdBy', 'updatedBy',
           'intro', 'jobTitle', 'linkedinLink', 'xLink', 'position',
           'workLocation', 'performanceRating', 'searchVector', 'city',
+          // Shown with the email and phone.
+          'homeAddress',
         };
         const excludedFieldTypes = {
           'RELATION', 'RICH_TEXT', 'LINKS', 'PHONES', 'EMAILS', 'ADDRESS',
@@ -593,7 +601,7 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                       title: Text(
-                        contact.phone ?? '—',
+                        hasPhone ? formatPhone(contact.phone!) : '—',
                         style: theme.textTheme.bodyLarge?.copyWith(
                           color: hasPhone
                               ? theme.colorScheme.onSurface
@@ -621,6 +629,18 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
                             }
                           : null,
                     ),
+                    if (homeAddress.isNotEmpty) ...[
+                      const Divider(height: 1),
+                      AddressTile(
+                        address: homeAddress,
+                        label:
+                            personMetadata?.fields
+                                .where((f) => f.name == 'homeAddress')
+                                .firstOrNull
+                                ?.label ??
+                            l10n.mailingAddress,
+                      ),
+                    ],
                     if (personFieldNames.isNotEmpty) ...[
                       const Divider(height: 1),
                       ListTile(
@@ -645,6 +665,11 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
                       ),
                       ...personFields.map((field) {
                         final value = contact.customFields[field.name];
+                        final text = formatFieldValue(
+                          field,
+                          value,
+                          locale: Localizations.localeOf(context).toString(),
+                        );
                         final isSelect =
                             field.type.toUpperCase() == 'SELECT' ||
                                 field.type.toUpperCase() == 'MULTI_SELECT';
@@ -654,37 +679,30 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
                             color: theme.colorScheme.onSurfaceVariant,
                             size: 19,
                           ),
-                          title: isSelect && value != null && '$value'.isNotEmpty
+                          title: isSelect && text != null
                               ? Align(
                                   alignment: Alignment.centerLeft,
                                   child: TwentyPillBadge(
-                                    label: value is List
-                                        ? value.join(', ')
-                                        : value.toString(),
+                                    label: text,
                                   ),
                                 )
-                              : Text(value?.toString() ?? '—'),
+                              : Text(text ?? '—'),
                           subtitle: Text(field.label ?? field.name),
-                          onTap: () {
-                            showDialog(
-                              context: context,
-                              builder: (context) => CustomFieldEditDialog(
-                                entityId: contact.id,
-                                entityType: 'person',
-                                fieldName: field.name,
-                                initialValue: value,
-                                metadata: field,
-                                onSave: (updatedFields) async {
-                                  await ref
+                          onTap: !canEditField(field)
+                              ? null
+                              : () => editField(
+                                  context,
+                                  entityId: contact.id,
+                                  entityType: 'person',
+                                  field: field,
+                                  value: value,
+                                  onSave: (updated) => ref
                                       .read(contactsProvider.notifier)
                                       .updateContact(
                                         contact.id,
-                                        customFields: updatedFields,
-                                      );
-                                },
-                              ),
-                            );
-                          },
+                                        customFields: updated,
+                                      ),
+                                ),
                         );
                       }),
                     ],

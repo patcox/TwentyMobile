@@ -11,6 +11,15 @@ class DynamicRecord {
   String get displayName {
     // Try 'name' first (could be a map like { text: ... } or a plain string)
     final nameVal = data['name'];
+    if (nameVal is Map &&
+        (nameVal.containsKey('firstName') || nameVal.containsKey('lastName'))) {
+      final full = [nameVal['firstName'], nameVal['lastName']]
+          .whereType<String>()
+          .map((part) => part.trim())
+          .where((part) => part.isNotEmpty)
+          .join(' ');
+      return full.isNotEmpty ? full : '—';
+    }
     if (nameVal is Map) return nameVal['text']?.toString() ?? nameVal.values.firstOrNull?.toString() ?? id;
     if (nameVal is String && nameVal.isNotEmpty) return nameVal;
     // Fallback: first non-null string value

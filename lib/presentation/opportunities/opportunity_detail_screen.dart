@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:pocketcrm/core/localization/object_names.dart';
 import 'package:pocketcrm/core/di/opportunity_providers.dart';
 import 'package:pocketcrm/core/di/providers.dart';
 import 'package:pocketcrm/core/localization/l10n_extension.dart';
@@ -200,6 +201,7 @@ class _OpportunityDetailScreenState
 
   Widget _buildDetail(BuildContext context, Opportunity deal) {
     final l10n = context.l10n;
+    final companyText = CompanyText.watch(context, ref);
     final theme = Theme.of(context);
     final stageColor = ref
         .watch(opportunityStageCatalogProvider)
@@ -434,7 +436,7 @@ class _OpportunityDetailScreenState
                       ListTile(
                         leading: const Icon(Icons.business_outlined, size: 20),
                         title: Text(deal.companyName!),
-                        subtitle: Text(l10n.company),
+                        subtitle: Text(companyText.singular),
                         trailing: deal.companyId != null
                             ? const Icon(Icons.chevron_right_rounded, size: 20)
                             : null,

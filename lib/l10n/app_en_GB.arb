@@ -341,5 +341,21 @@
   "kpiTomorrow": "Tomorrow",
   "scanCameraUnavailable": "Camera unavailable. Allow access in Settings, or pick a photo from the gallery.",
   "scanOpenSettings": "Open Settings",
-  "scanPartialSave": "Contact added, but company or job title could not be saved"
+  "scanPartialSave": "Contact added, but company or job title could not be saved",
+  "lists": "Lists",
+  "searchNamed": "Search {name}...",
+  "addNamed": "Add {name}",
+  "newNamed": "New {name}",
+  "editNamed": "Edit {name}",
+  "deleteNamed": "Delete {name}",
+  "selectNamed": "Select {name}",
+  "saveNamed": "Save {name}",
+  "namedCreated": "{name} created",
+  "namedUpdated": "{name} updated",
+  "namedDeleted": "{name} deleted",
+  "noNamedFound": "No {name} found",
+  "nameLabel": "Name",
+  "mailingAddress": "Address",
+  "peopleCount": "{count, plural, =1{1 person} other{{count} people}}",
+  "clearValue": "Clear"
 }

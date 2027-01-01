@@ -139,7 +139,7 @@ class _DynamicFormScreenState extends ConsumerState<DynamicFormScreen> {
     // Filter fields to edit
     const hiddenInternalFields = {'id', 'createdAt', 'updatedAt', 'deletedAt', '__typename'};
     final editableFields = widget.metadata.fields
-            .where((f) => f.isActive && !hiddenInternalFields.contains(f.name) && !f.name.toLowerCase().contains('search') && !f.name.toLowerCase().contains('position'))
+            .where((f) => f.isActive && !f.isReadOnly && !hiddenInternalFields.contains(f.name) && !f.name.toLowerCase().contains('search') && !f.name.toLowerCase().contains('position'))
             .toList();
 
     return Scaffold(

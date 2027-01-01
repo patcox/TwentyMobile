@@ -341,5 +341,21 @@
   "kpiTomorrow": "Morgen",
   "scanCameraUnavailable": "Kamera nicht verfügbar. Erlaube den Zugriff in den Einstellungen oder wähle ein Foto aus der Galerie.",
   "scanOpenSettings": "Einstellungen öffnen",
-  "scanPartialSave": "Kontakt hinzugefügt, aber Unternehmen oder Position konnten nicht gespeichert werden"
+  "scanPartialSave": "Kontakt hinzugefügt, aber Unternehmen oder Position konnten nicht gespeichert werden",
+  "lists": "Listen",
+  "searchNamed": "{name} suchen...",
+  "addNamed": "{name} hinzufügen",
+  "newNamed": "Neu: {name}",
+  "editNamed": "{name} bearbeiten",
+  "deleteNamed": "{name} löschen",
+  "selectNamed": "{name} auswählen",
+  "saveNamed": "{name} speichern",
+  "namedCreated": "{name} erstellt",
+  "namedUpdated": "{name} aktualisiert",
+  "namedDeleted": "{name} gelöscht",
+  "noNamedFound": "Keine {name} gefunden",
+  "nameLabel": "Name",
+  "mailingAddress": "Adresse",
+  "peopleCount": "{count, plural, =1{1 Person} other{{count} Personen}}",
+  "clearValue": "Löschen"
 }

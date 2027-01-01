@@ -341,5 +341,21 @@
   "kpiTomorrow": "Domani",
   "scanCameraUnavailable": "Fotocamera non disponibile. Consenti l'accesso nelle Impostazioni o scegli una foto dalla galleria.",
   "scanOpenSettings": "Apri Impostazioni",
-  "scanPartialSave": "Contatto aggiunto, ma non è stato possibile salvare azienda o ruolo"
+  "scanPartialSave": "Contatto aggiunto, ma non è stato possibile salvare azienda o ruolo",
+  "lists": "Liste",
+  "searchNamed": "Cerca {name}...",
+  "addNamed": "Aggiungi {name}",
+  "newNamed": "Nuovo: {name}",
+  "editNamed": "Modifica {name}",
+  "deleteNamed": "Elimina {name}",
+  "selectNamed": "Seleziona {name}",
+  "saveNamed": "Salva {name}",
+  "namedCreated": "Creazione riuscita: {name}",
+  "namedUpdated": "Aggiornamento riuscito: {name}",
+  "namedDeleted": "Eliminazione riuscita: {name}",
+  "noNamedFound": "Nessun risultato: {name}",
+  "nameLabel": "Nome",
+  "mailingAddress": "Indirizzo",
+  "peopleCount": "{count, plural, =1{1 persona} other{{count} persone}}",
+  "clearValue": "Cancella"
 }

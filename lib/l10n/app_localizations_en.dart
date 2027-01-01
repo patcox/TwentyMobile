@@ -1079,6 +1079,84 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get scanPartialSave =>
       'Contact added, but company or job title could not be saved';
+
+  @override
+  String get lists => 'Lists';
+
+  @override
+  String searchNamed(String name) {
+    return 'Search $name...';
+  }
+
+  @override
+  String addNamed(String name) {
+    return 'Add $name';
+  }
+
+  @override
+  String newNamed(String name) {
+    return 'New $name';
+  }
+
+  @override
+  String editNamed(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String deleteNamed(String name) {
+    return 'Delete $name';
+  }
+
+  @override
+  String selectNamed(String name) {
+    return 'Select $name';
+  }
+
+  @override
+  String saveNamed(String name) {
+    return 'Save $name';
+  }
+
+  @override
+  String namedCreated(String name) {
+    return '$name created';
+  }
+
+  @override
+  String namedUpdated(String name) {
+    return '$name updated';
+  }
+
+  @override
+  String namedDeleted(String name) {
+    return '$name deleted';
+  }
+
+  @override
+  String noNamedFound(String name) {
+    return 'No $name found';
+  }
+
+  @override
+  String get nameLabel => 'Name';
+
+  @override
+  String get mailingAddress => 'Address';
+
+  @override
+  String peopleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clearValue => 'Clear';
 }
 
 /// The translations for English, as used in the United Kingdom (`en_GB`).
@@ -2156,4 +2234,82 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
   @override
   String get scanPartialSave =>
       'Contact added, but company or job title could not be saved';
+
+  @override
+  String get lists => 'Lists';
+
+  @override
+  String searchNamed(String name) {
+    return 'Search $name...';
+  }
+
+  @override
+  String addNamed(String name) {
+    return 'Add $name';
+  }
+
+  @override
+  String newNamed(String name) {
+    return 'New $name';
+  }
+
+  @override
+  String editNamed(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String deleteNamed(String name) {
+    return 'Delete $name';
+  }
+
+  @override
+  String selectNamed(String name) {
+    return 'Select $name';
+  }
+
+  @override
+  String saveNamed(String name) {
+    return 'Save $name';
+  }
+
+  @override
+  String namedCreated(String name) {
+    return '$name created';
+  }
+
+  @override
+  String namedUpdated(String name) {
+    return '$name updated';
+  }
+
+  @override
+  String namedDeleted(String name) {
+    return '$name deleted';
+  }
+
+  @override
+  String noNamedFound(String name) {
+    return 'No $name found';
+  }
+
+  @override
+  String get nameLabel => 'Name';
+
+  @override
+  String get mailingAddress => 'Address';
+
+  @override
+  String peopleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clearValue => 'Clear';
 }

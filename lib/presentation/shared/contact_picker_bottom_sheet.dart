@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pocketcrm/presentation/shared/twenty_ui.dart';
 import 'package:pocketcrm/core/di/providers.dart';
 import 'package:pocketcrm/core/localization/l10n_extension.dart';
 
@@ -112,15 +113,9 @@ class _ContactPickerBottomSheetState
                         final contact = contacts[index];
                         final fullName = '${contact.firstName} ${contact.lastName}'.trim();
                         return ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor: Theme.of(context)
-                                .colorScheme
-                                .primaryContainer,
-                            child: Text(
-                              fullName.isNotEmpty
-                                  ? fullName[0].toUpperCase()
-                                  : '?',
-                            ),
+                          leading: TwentyAvatar(
+                            label: fullName,
+                            size: 40,
                           ),
                           title: Text(fullName),
                           subtitle: contact.email != null

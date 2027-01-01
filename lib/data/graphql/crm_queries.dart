@@ -1,7 +1,7 @@
 // Contact Queries and Mutations
 String getContactsQuery(String customFields) => '''
       query GetPeople(\$filter: PersonFilterInput, \$first: Int, \$after: String) {
-        people(filter: \$filter, first: \$first, after: \$after, orderBy: { createdAt: DescNullsLast }) {
+        people(filter: \$filter, first: \$first, after: \$after, orderBy: [{ name: { firstName: AscNullsLast } }, { name: { lastName: AscNullsLast } }, { id: AscNullsLast }]) {
           edges {
             node {
               id
@@ -91,6 +91,15 @@ const String createContactMutation = r'''
           id
           name { firstName lastName }
           emails { primaryEmail }
+        }
+      }
+    ''';
+
+const String getAdditionalValuesQuery = r'''
+      query GetAdditionalValues($id: UUID!) {
+        person(filter: { id: { eq: $id } }) {
+          emails { additionalEmails }
+          phones { additionalPhones }
         }
       }
     ''';
@@ -196,7 +205,7 @@ const String deleteCompanyMutation = r'''
 
 String getCompaniesQuery(String customFields) => '''
       query GetCompanies(\$filter: CompanyFilterInput, \$first: Int, \$after: String) {
-        companies(filter: \$filter, first: \$first, after: \$after, orderBy: { createdAt: DescNullsLast }) {
+        companies(filter: \$filter, first: \$first, after: \$after, orderBy: [{ name: AscNullsLast }, { id: AscNullsLast }]) {
           edges {
             node {
               id
@@ -204,6 +213,7 @@ String getCompaniesQuery(String customFields) => '''
               domainName { primaryLinkUrl }
               employees
               createdAt
+              people(first: 4) { totalCount edges { node { id name { firstName lastName } avatarUrl } } }
               $customFields
             }
           }
@@ -222,6 +232,7 @@ String getCompanyByIdQuery(String customFields) => '''
             node {
               id
               name
+              address { addressStreet1 addressStreet2 addressCity addressState addressPostcode addressCountry }
               domainName { primaryLinkUrl }
               employees
               createdAt

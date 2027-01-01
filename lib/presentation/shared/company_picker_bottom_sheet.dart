@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pocketcrm/presentation/shared/twenty_ui.dart';
+import 'package:pocketcrm/core/localization/object_names.dart';
 import 'package:pocketcrm/core/di/providers.dart';
 import 'package:pocketcrm/core/localization/l10n_extension.dart';
 import 'package:pocketcrm/presentation/shared/snackbar_helper.dart';
@@ -35,6 +37,7 @@ class _CompanyPickerBottomSheetState
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final companyText = CompanyText.watch(context, ref);
     final companiesAsync = ref.watch(companiesProvider);
 
     return DraggableScrollableSheet(
@@ -57,7 +60,7 @@ class _CompanyPickerBottomSheetState
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      l10n.selectCompany,
+                      companyText.select,
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     IconButton(
@@ -76,7 +79,7 @@ class _CompanyPickerBottomSheetState
                   focusNode: _searchFocus,
                   onChanged: _onSearchChanged,
                   decoration: InputDecoration(
-                    hintText: l10n.searchCompanies,
+                    hintText: companyText.search,
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
@@ -120,7 +123,7 @@ class _CompanyPickerBottomSheetState
                         child: Text(
                           _searchQuery.isNotEmpty
                               ? 'No companies found for "$_searchQuery"'
-                              : (l10n.noCompaniesFound),
+                              : (companyText.noneFound),
                         ),
                       );
                     }
@@ -130,15 +133,10 @@ class _CompanyPickerBottomSheetState
                       itemBuilder: (context, index) {
                         final company = companies[index];
                         return ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor: Theme.of(context)
-                                .colorScheme
-                                .primaryContainer,
-                            child: Text(
-                              company.name.isNotEmpty
-                                  ? company.name[0].toUpperCase()
-                                  : '?',
-                            ),
+                          leading: TwentyAvatar(
+                            label: company.name,
+                            size: 40,
+                            isSquare: true,
                           ),
                           title: Text(company.name),
                           subtitle: company.domainName != null
@@ -172,10 +170,11 @@ class _CompanyPickerBottomSheetState
 
     // Show a dialog to confirm creation
     final l10n = context.l10n;
+    final companyText = CompanyText.read(context, ref);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(l10n.createNewCompany),
+        title: Text(companyText.createFromPicker),
         content: Text('Are you sure you want to create a new company named "$name"?'),
         actions: [
           TextButton(

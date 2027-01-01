@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pocketcrm/core/di/contacts_sync_provider.dart';
+import 'package:pocketcrm/core/di/saved_view_providers.dart';
+import 'package:pocketcrm/core/utils/color_utils.dart';
+import 'package:pocketcrm/l10n/app_localizations.dart';
 import 'package:pocketcrm/core/di/auth_state.dart';
 import 'package:pocketcrm/core/theme/theme_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -29,8 +33,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _notificationsEnabled = true;
   int _reminderAdvanceMinutes = 30;
   bool _iosContactsSupported = false;
-  bool _iosContactsEnabled = false;
-  bool _isSyncingIos = false;
   bool _errorReportingEnabled = true;
 
   @override
@@ -47,8 +49,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       _notificationsEnabled = prefs.getBool('notifications_enabled') ?? true;
       _reminderAdvanceMinutes = prefs.getInt('reminder_advance_minutes') ?? 30;
       _iosContactsSupported = iosSupported;
-      _iosContactsEnabled =
-          prefs.getBool(iosContactsProviderEnabledPrefKey) ?? false;
       _errorReportingEnabled =
           prefs.getBool(AppConfig.errorReportingPrefKey) ?? true;
     });
@@ -78,66 +78,38 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     });
   }
 
-  Future<void> _saveIosContactsEnabled(bool value) async {
-    if (_isSyncingIos) return;
-    setState(() {
-      _isSyncingIos = true;
-    });
-    final service = IosContactsProviderService.instance;
-    try {
-      if (value) {
-        final all = await ref
-            .read(contactsProvider.notifier)
-            .fetchAllContactsForIosProvider();
-        if (!mounted) return;
-        await service.writeSnapshot(all);
-        if (!mounted) return;
-        final enabled = await service.setEnabled(true);
-        if (!mounted) return;
-        if (!enabled) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('Could not enable Twenty in iOS Contacts.'),
-            ),
-          );
-          return;
-        }
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setBool(iosContactsProviderEnabledPrefKey, true);
-        if (!mounted) return;
-        setState(() {
-          _iosContactsEnabled = true;
-        });
-      } else {
-        try {
-          await service.setEnabled(false);
-          await service.writeSnapshot(const []);
-        } catch (e) {
-          // Best effort: the local flag is still updated below, and the next
-          // full refresh retries the provider teardown.
-          debugPrint('iOS contacts provider disable failed: $e');
-        }
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setBool(iosContactsProviderEnabledPrefKey, false);
-        if (mounted) {
-          setState(() {
-            _iosContactsEnabled = false;
-          });
-        }
-      }
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Could not enable Twenty in iOS Contacts: $e'),
+  /// Asks which list to show in iOS Contacts, then syncs it.
+  Future<void> _chooseIosContactsList() async {
+    final lists = (ref.read(savedListsProvider).valueOrNull ?? const [])
+        .where((l) => l.object.nameSingular == 'person')
+        .toList()
+      // Everyone is offered last: most people want a short list.
+      ..sort((a, b) => (a.view.isIndex ? 1 : 0) - (b.view.isIndex ? 1 : 0));
+    final current = ref.read(contactsSyncProvider).listId;
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final list in lists)
+              ListTile(
+                leading: Icon(
+                  ColorUtils.iconFromTwentyName(list.view.icon, outlined: true),
+                ),
+                title: Text(list.name),
+                trailing: list.id == current ? const Icon(Icons.check) : null,
+                onTap: () => Navigator.of(context).pop(list.id),
+              ),
+          ],
         ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isSyncingIos = false;
-        });
-      }
+      ),
+    );
+    if (picked != null) {
+      await ref.read(contactsSyncProvider.notifier).enable(picked);
     }
   }
 
@@ -172,6 +144,49 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         await NotificationService().syncTaskNotifications(tasks);
       }
     }
+  }
+
+  Widget _buildIosContactsTiles(AppLocalizations l10n) {
+    final sync = ref.watch(contactsSyncProvider);
+    final lists = ref.watch(savedListsProvider).valueOrNull ?? const [];
+    final list = lists.where((l) => l.id == sync.listId).firstOrNull;
+    final error = sync.error;
+    return Column(
+      children: [
+        ListTile(
+          title: Text(l10n.showTwentyInIosContacts),
+          subtitle: error != null
+              ? Text(
+                  error.toString().replaceAll('Exception: ', ''),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                )
+              : null,
+          trailing: sync.isSyncing
+              ? const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Switch(
+                  value: sync.enabled,
+                  onChanged: lists.isEmpty
+                      ? null
+                      : (on) => on
+                            ? _chooseIosContactsList()
+                            : ref.read(contactsSyncProvider.notifier).disable(),
+                ),
+        ),
+        if (sync.enabled)
+          ListTile(
+            title: Text(list?.name ?? '—'),
+            subtitle: sync.syncedCount == null
+                ? null
+                : Text(l10n.peopleCount(sync.syncedCount!)),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: sync.isSyncing ? null : _chooseIosContactsList,
+          ),
+      ],
+    );
   }
 
   @override
@@ -412,22 +427,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            ListTile(
-              title: Text(l10n.showTwentyInIosContacts),
-              subtitle: Text(
-                l10n.iosContactsSubtitle,
-              ),
-              trailing: _isSyncingIos
-                  ? const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Switch(
-                      value: _iosContactsEnabled,
-                      onChanged: _saveIosContactsEnabled,
-                    ),
-            ),
+            _buildIosContactsTiles(l10n),
           ],
           const SizedBox(height: 32),
           Text(

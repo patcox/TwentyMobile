@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:pocketcrm/core/di/contacts_sync_provider.dart';
 import 'package:pocketcrm/core/di/metadata_provider.dart';
 
 import 'package:hive_flutter/hive_flutter.dart';
@@ -19,7 +20,6 @@ import 'package:pocketcrm/core/auth/auth_service.dart';
 import 'package:pocketcrm/core/auth/captcha_service.dart';
 import 'package:pocketcrm/core/auth/oauth_pkce_service.dart';
 import 'package:pocketcrm/domain/repositories/crm_repository.dart';
-import 'package:pocketcrm/domain/services/ios_contacts_provider_service.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:pocketcrm/core/notifications/notification_service.dart';
 
@@ -249,27 +249,9 @@ class Contacts extends _$Contacts {
     }
   }
 
-  Future<List<Contact>> fetchAllContactsForIosProvider() async {
-    final repo = await ref.read(crmRepositoryProvider.future);
-    final all = <Contact>[];
-    String? after;
-    var hasNext = true;
-    while (hasNext) {
-      final result = await repo.getContacts(pageSize: 100, after: after);
-      all.addAll(result.contacts);
-      after = result.endCursor;
-      hasNext = result.hasNextPage && after != null;
-    }
-    return all;
-  }
-
-  void _upsertIosContact(Contact contact) {
-    unawaited(IosContactsProviderService.instance.upsertIfEnabled(contact));
-  }
-
-  void _deleteIosContact(String id) {
-    unawaited(IosContactsProviderService.instance.deleteIfEnabled(id));
-  }
+  /// The edit may add someone to the list shown in iOS Contacts, change them
+  /// or take them off it. Only Twenty can tell, so sync the list again.
+  void _syncIosContacts() => ref.read(contactsSyncProvider.notifier).syncSoon();
 
   Future<Contact> addContact({
     required String firstName,
@@ -294,12 +276,12 @@ class Contacts extends _$Contacts {
     if (currentState != null) {
       final updated = [newContact, ...currentState];
       state = AsyncValue.data(updated);
-      _upsertIosContact(newContact);
     } else {
       // Se era vuoto o in errore, forziamo il reload dal backend
       ref.invalidateSelf();
     }
 
+    _syncIosContacts();
     return newContact;
   }
 
@@ -345,8 +327,8 @@ class Contacts extends _$Contacts {
           lastName: updatedContact.lastName.isNotEmpty
               ? updatedContact.lastName
               : oldContact.lastName,
-          email: updatedContact.email ?? oldContact.email,
-          phone: updatedContact.phone ?? oldContact.phone,
+          email: email == null ? oldContact.email : updatedContact.email,
+          phone: phone == null ? oldContact.phone : updatedContact.phone,
           companyId: clearCompany
               ? null
               : (updatedContact.companyId ?? oldContact.companyId),
@@ -355,7 +337,6 @@ class Contacts extends _$Contacts {
               : (updatedContact.companyName ?? oldContact.companyName),
         );
         state = AsyncValue.data(newList);
-        _upsertIosContact(newList[index]);
       }
     }
 
@@ -363,6 +344,7 @@ class Contacts extends _$Contacts {
     // so the detail screen gets the fresh data next time it's accessed or currently viewed.
     ref.invalidate(contactDetailProvider(id));
 
+    _syncIosContacts();
     return updatedContact;
   }
 
@@ -378,12 +360,12 @@ class Contacts extends _$Contacts {
       previousState = List.from(currentState);
       final newList = currentState.where((c) => c.id != id).toList();
       state = AsyncValue.data(newList);
-      _deleteIosContact(id);
     }
 
     try {
       final repo = await ref.read(crmRepositoryProvider.future);
       await repo.deleteContact(id);
+      _syncIosContacts();
 
       // Invalidate related providers or detail providers
       ref.invalidate(contactDetailProvider(id));
@@ -391,12 +373,6 @@ class Contacts extends _$Contacts {
       // Revert optimistic update on error
       if (previousState != null) {
         state = AsyncValue.data(previousState);
-        for (final contact in previousState) {
-          if (contact.id == id) {
-            _upsertIosContact(contact);
-            break;
-          }
-        }
       } else {
         ref.invalidateSelf();
       }

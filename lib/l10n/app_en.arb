@@ -412,5 +412,105 @@
   "kpiTomorrow": "Tomorrow",
   "scanCameraUnavailable": "Camera unavailable. Allow access in Settings, or pick a photo from the gallery.",
   "scanOpenSettings": "Open Settings",
-  "scanPartialSave": "Contact added, but company or job title could not be saved"
+  "scanPartialSave": "Contact added, but company or job title could not be saved",
+  "lists": "Lists",
+  "searchNamed": "Search {name}...",
+  "@searchNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addNamed": "Add {name}",
+  "@addNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "newNamed": "New {name}",
+  "@newNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editNamed": "Edit {name}",
+  "@editNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteNamed": "Delete {name}",
+  "@deleteNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "selectNamed": "Select {name}",
+  "@selectNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "saveNamed": "Save {name}",
+  "@saveNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "namedCreated": "{name} created",
+  "@namedCreated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "namedUpdated": "{name} updated",
+  "@namedUpdated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "namedDeleted": "{name} deleted",
+  "@namedDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noNamedFound": "No {name} found",
+  "@noNamedFound": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nameLabel": "Name",
+  "mailingAddress": "Address",
+  "peopleCount": "{count, plural, =1{1 person} other{{count} people}}",
+  "@peopleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clearValue": "Clear"
 }

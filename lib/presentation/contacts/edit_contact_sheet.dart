@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pocketcrm/core/localization/object_names.dart';
 import 'package:pocketcrm/core/di/providers.dart';
 import 'package:pocketcrm/domain/models/contact.dart';
 import 'package:pocketcrm/domain/models/company.dart';
@@ -55,6 +56,7 @@ class _EditContactSheetState extends ConsumerState<EditContactSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final companyText = CompanyText.watch(context, ref);
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -130,7 +132,6 @@ class _EditContactSheetState extends ConsumerState<EditContactSheet> {
                   AbsorbPointer(
                     absorbing: _isLoading,
                     child: PhoneInputField(
-                      key: ValueKey('edit_phone_${_phoneController.text}'),
                       initialValue: _phoneController.text,
                       onChanged: (val) {
                         _phoneController.text = val ?? '';
@@ -144,7 +145,7 @@ class _EditContactSheetState extends ConsumerState<EditContactSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    l10n.company,
+                    companyText.singular,
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 12,
@@ -257,6 +258,12 @@ class _EditContactSheetState extends ConsumerState<EditContactSheet> {
     );
   }
 
+  /// The text to save, or null when it is still what it was.
+  String? _changed(TextEditingController controller, String? before) {
+    final text = controller.text.trim();
+    return text == (before ?? '').trim() ? null : text;
+  }
+
   Future<void> _saveContact() async {
     final navigator = Navigator.of(context);
     if (!await DemoUtils.checkDemoAction(context, ref)) return;
@@ -275,8 +282,8 @@ class _EditContactSheetState extends ConsumerState<EditContactSheet> {
               widget.contact.id,
               firstName: _firstNameController.text.trim(),
               lastName: _lastNameController.text.trim(),
-              email: _emailController.text.trim().isEmpty ? null : _emailController.text.trim(),
-              phone: _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
+              email: _changed(_emailController, widget.contact.email),
+              phone: _changed(_phoneController, widget.contact.phone),
               companyId: _selectedCompanyId,
               clearCompany: _selectedCompanyId == null,
             );

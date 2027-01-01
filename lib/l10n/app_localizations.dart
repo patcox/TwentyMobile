@@ -81,8 +81,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -90,9 +89,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -2156,6 +2153,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Contact added, but company or job title could not be saved'**
   String get scanPartialSave;
+
+  /// No description provided for @lists.
+  ///
+  /// In en, this message translates to:
+  /// **'Lists'**
+  String get lists;
+
+  /// No description provided for @searchNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Search {name}...'**
+  String searchNamed(String name);
+
+  /// No description provided for @addNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {name}'**
+  String addNamed(String name);
+
+  /// No description provided for @newNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'New {name}'**
+  String newNamed(String name);
+
+  /// No description provided for @editNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String editNamed(String name);
+
+  /// No description provided for @deleteNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}'**
+  String deleteNamed(String name);
+
+  /// No description provided for @selectNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Select {name}'**
+  String selectNamed(String name);
+
+  /// No description provided for @saveNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {name}'**
+  String saveNamed(String name);
+
+  /// No description provided for @namedCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} created'**
+  String namedCreated(String name);
+
+  /// No description provided for @namedUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} updated'**
+  String namedUpdated(String name);
+
+  /// No description provided for @namedDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} deleted'**
+  String namedDeleted(String name);
+
+  /// No description provided for @noNamedFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No {name} found'**
+  String noNamedFound(String name);
+
+  /// No description provided for @nameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get nameLabel;
+
+  /// No description provided for @mailingAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get mailingAddress;
+
+  /// No description provided for @peopleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}}'**
+  String peopleCount(int count);
+
+  /// No description provided for @clearValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clearValue;
 }
 
 class _AppLocalizationsDelegate

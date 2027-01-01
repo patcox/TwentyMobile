@@ -18,6 +18,11 @@ _$CompanyImpl _$$CompanyImplFromJson(Map<String, dynamic> json) =>
       createdAt: json['createdAt'] == null
           ? null
           : DateTime.parse(json['createdAt'] as String),
+      address: json['address'] as String?,
+      members: (json['members'] as List<dynamic>?)
+          ?.map((e) => Contact.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      memberCount: (json['memberCount'] as num?)?.toInt(),
       customFields: json['customFields'] as Map<String, dynamic>? ?? const {},
     );
 
@@ -31,5 +36,8 @@ Map<String, dynamic> _$$CompanyImplToJson(_$CompanyImpl instance) =>
       'logoUrl': instance.logoUrl,
       'employeesCount': instance.employeesCount,
       'createdAt': instance.createdAt?.toIso8601String(),
+      'address': instance.address,
+      'members': instance.members,
+      'memberCount': instance.memberCount,
       'customFields': instance.customFields,
     };

@@ -1,6 +1,13 @@
 import 'package:flutter/material.dart';
 
 class ColorUtils {
+  /// The one neutral gray behind every person's and company's initials.
+  static ({Color background, Color text}) initialsColors(
+    Brightness brightness,
+  ) => brightness == Brightness.dark
+      ? (background: const Color(0xFF3F3F46), text: const Color(0xFFD4D4D8))
+      : (background: const Color(0xFFE4E4E7), text: const Color(0xFF52525B));
+
   /// Generates a consistent Twenty-style harmonious accent color for a given string.
   static Color avatarColor(String name) {
     if (name.isEmpty) return const Color(0xFF71717A);
@@ -131,6 +138,21 @@ class ColorUtils {
     }
     if (iconStr.contains('check') || iconStr.contains('task')) {
       return outlined ? Icons.task_alt_outlined : Icons.task_alt;
+    }
+    if (iconStr.contains('cake')) {
+      return outlined ? Icons.cake_outlined : Icons.cake;
+    }
+    if (iconStr.contains('candle')) {
+      return outlined ? Icons.local_florist_outlined : Icons.local_florist;
+    }
+    if (iconStr.contains('gift')) {
+      return outlined ? Icons.card_giftcard_outlined : Icons.card_giftcard;
+    }
+    if (iconStr.contains('kanban')) {
+      return outlined ? Icons.view_kanban_outlined : Icons.view_kanban;
+    }
+    if (iconStr == 'icontable') {
+      return outlined ? Icons.table_rows_outlined : Icons.table_rows;
     }
     if (iconStr.contains('list')) {
       return Icons.format_list_bulleted;
