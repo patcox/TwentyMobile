@@ -70,6 +70,79 @@ void main() {
       verify(mockClient.query(any)).called(1);
     });
 
+    group('removing the primary value', () {
+      Future<Map> saved({
+        String? email,
+        String? phone,
+        List? emails,
+        List? phones,
+      }) async {
+        when(mockAuthService.isTokenExpired()).thenAnswer((_) async => false);
+        when(mockClient.query(any)).thenAnswer((_) async => QueryResult(
+              source: QueryResultSource.network,
+              options: QueryOptions(document: gql('')),
+              data: {
+                'person': {
+                  'emails': {'additionalEmails': emails},
+                  'phones': {'additionalPhones': phones},
+                },
+              },
+            ));
+        when(mockClient.mutate(any)).thenAnswer((_) async => QueryResult(
+              source: QueryResultSource.network,
+              options: QueryOptions(document: gql('')),
+              data: {
+                'updatePerson': {'id': 'c-1'},
+              },
+            ));
+        await TwentyContactRepository(baseConnector)
+            .updateContact('c-1', email: email, phone: phone);
+        final options = verify(mockClient.mutate(captureAny)).captured.single;
+        return (options as MutationOptions).variables['input'] as Map;
+      }
+
+      const empty = {
+        'primaryPhoneNumber': '',
+        'primaryPhoneCallingCode': '',
+        'primaryPhoneCountryCode': '',
+        'primaryPhoneCategory': '',
+        'additionalPhones': [],
+      };
+
+      test('clears it, and touches nothing else', () async {
+        expect(await saved(phone: ''), {'phones': empty});
+        expect(await saved(email: ''), {
+          'emails': {'primaryEmail': '', 'additionalEmails': []},
+        });
+      });
+
+      test('moves the next one up', () async {
+        Map<String, dynamic> us(String number) =>
+            {'number': number, 'callingCode': '+1', 'countryCode': 'US'};
+        expect(
+          await saved(phone: '', phones: [us('6505550101'), us('6505550102')]),
+          {
+            'phones': {
+              ...empty,
+              'primaryPhoneNumber': '6505550101',
+              'primaryPhoneCallingCode': '+1',
+              'primaryPhoneCountryCode': 'US',
+              'additionalPhones': [us('6505550102')],
+            },
+          },
+        );
+        expect(
+          await saved(email: '', emails: ['a@example.com', 'b@example.com']),
+          {
+            'emails': {
+              'primaryEmail': 'a@example.com',
+              'additionalEmails': ['b@example.com'],
+            },
+          },
+        );
+      });
+    });
+
     test('a failed lookup of the other numbers saves nothing', () async {
       when(mockAuthService.isTokenExpired()).thenAnswer((_) async => false);
       when(mockClient.query(any)).thenAnswer((_) async => QueryResult(

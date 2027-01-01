@@ -161,6 +161,8 @@ class TwentyContactRepository {
     );
   }
 
+  /// An empty [email] or [phone] removes it. The person's other addresses and
+  /// numbers stay, and the first of them becomes the primary one.
   Future<Contact> updateContact(
     String id, {
     String? firstName,
@@ -180,14 +182,32 @@ class TwentyContactRepository {
         'lastName': ?lastName,
       };
     }
-    if (email != null) {
+    // Twenty removes the other numbers when they are left out of an update.
+    final additional = phone != null || email == ''
+        ? await _additionalValues(id)
+        : null;
+    if (email == '') {
+      final others = additional!.emails;
+      input['emails'] = {
+        'primaryEmail': others.firstOrNull ?? '',
+        'additionalEmails': others.skip(1).toList(),
+      };
+    } else if (email != null) {
       input['emails'] = {'primaryEmail': email};
     }
     if (phone != null) {
+      final others = additional!.phones;
+      final first = phone.isEmpty ? others.firstOrNull : null;
       input['phones'] = {
-        'primaryPhoneNumber': withCallingCode(phone),
-        // Twenty removes the other numbers when they are left out.
-        'additionalPhones': await _additionalPhones(id),
+        if (phone.isNotEmpty)
+          'primaryPhoneNumber': withCallingCode(phone)
+        else ...{
+          'primaryPhoneNumber': first?['number'] ?? '',
+          'primaryPhoneCallingCode': first?['callingCode'] ?? '',
+          'primaryPhoneCountryCode': first?['countryCode'] ?? '',
+          'primaryPhoneCategory': first?['category'] ?? '',
+        },
+        'additionalPhones': others.skip(first == null ? 0 : 1).toList(),
       };
     }
     if (clearCompany) {
@@ -213,10 +233,11 @@ class TwentyContactRepository {
     );
   }
 
-  Future<Object?> _additionalPhones(String id) async {
+  Future<({List<String> emails, List<Map<String, dynamic>> phones})>
+  _additionalValues(String id) async {
     final QueryResult result = await _base.queryWithRefresh(
       QueryOptions(
-        document: parseString(getAdditionalPhonesQuery),
+        document: parseString(getAdditionalValuesQuery),
         variables: {'id': id},
         fetchPolicy: FetchPolicy.networkOnly,
       ),
@@ -224,7 +245,12 @@ class TwentyContactRepository {
     _base.handleResultException(result);
     final person = result.data?['person'];
     if (person == null) throw Exception('Contact not found');
-    return person['phones']?['additionalPhones'];
+    final emails = person['emails']?['additionalEmails'] as List?;
+    final phones = person['phones']?['additionalPhones'] as List?;
+    return (
+      emails: [...?emails?.cast<String>()],
+      phones: [...?phones?.cast<Map<String, dynamic>>()],
+    );
   }
 
   Future<void> deleteContact(String id) async {

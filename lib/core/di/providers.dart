@@ -327,8 +327,8 @@ class Contacts extends _$Contacts {
           lastName: updatedContact.lastName.isNotEmpty
               ? updatedContact.lastName
               : oldContact.lastName,
-          email: updatedContact.email ?? oldContact.email,
-          phone: updatedContact.phone ?? oldContact.phone,
+          email: email == null ? oldContact.email : updatedContact.email,
+          phone: phone == null ? oldContact.phone : updatedContact.phone,
           companyId: clearCompany
               ? null
               : (updatedContact.companyId ?? oldContact.companyId),

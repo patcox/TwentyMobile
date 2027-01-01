@@ -93,6 +93,14 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 5));
   });
 
+  testWidgets('clearing a field removes only that one', (tester) async {
+    final saved = await pump(tester, '+16505550123');
+    await tester.enterText(find.byType(TextField).last, '');
+    await save(tester);
+    expect(saved, [(email: null, phone: '')]);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
+
   testWidgets('a new number is saved as a US number', (tester) async {
     final saved = await pump(tester, null);
     await tester.enterText(find.byType(TextField).last, '6505550100');

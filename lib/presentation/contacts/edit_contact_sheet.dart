@@ -258,10 +258,10 @@ class _EditContactSheetState extends ConsumerState<EditContactSheet> {
     );
   }
 
-  /// The text to save, or null when it is empty or still what it was.
+  /// The text to save, or null when it is still what it was.
   String? _changed(TextEditingController controller, String? before) {
     final text = controller.text.trim();
-    return text.isEmpty || text == before?.trim() ? null : text;
+    return text == (before ?? '').trim() ? null : text;
   }
 
   Future<void> _saveContact() async {
